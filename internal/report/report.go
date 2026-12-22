@@ -26,7 +26,7 @@ type Context struct {
 	Policy *policy.Policy
 	// AsOf is the day the policy is applied to.
 	AsOf time.Time
-	// Tests includes findings in test code.
+	// Tests includes findings in tests, docs and examples.
 	Tests bool
 	// Known holds the IDs of the baseline, or nil without one.
 	Known map[string]bool

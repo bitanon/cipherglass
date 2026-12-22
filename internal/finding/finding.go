@@ -41,7 +41,7 @@ type Finding struct {
 	// Note adds what is particular to this place, such as a certificate's
 	// expiry date.
 	Note string `json:"note,omitempty"`
-	// Test marks code in a test directory or file.
+	// Test marks a test, a document or an example.
 	Test bool `json:"test,omitempty"`
 	// Project is set when the results of several scans are combined.
 	Project string `json:"project,omitempty"`
@@ -50,6 +50,8 @@ type Finding struct {
 	// Fallback marks a classical algorithm that is offered next to a
 	// post-quantum one.
 	Fallback bool `json:"fallback,omitempty"`
+	// Checksum marks a hash that the code says is not used for security.
+	Checksum bool `json:"checksum,omitempty"`
 }
 
 // CertificateInfo identifies a certificate.

@@ -3,6 +3,7 @@
 package rules
 
 import (
+	"bytes"
 	"regexp"
 	"strings"
 
@@ -38,6 +39,8 @@ type Hit struct {
 	Note      string
 	// Fallback marks a classical algorithm offered beside a post-quantum one.
 	Fallback bool
+	// Checksum marks a hash that the code says is not used for security.
+	Checksum bool
 }
 
 // rule matches a pattern and turns each match into hits.
@@ -90,11 +93,58 @@ func Scan(f *source.File) []Hit {
 			text = f.Code
 		}
 		for _, m := range r.reMatch.FindAllSubmatchIndex(text, -1) {
+			if declares(f.Bare, m[0], m[1]) {
+				continue
+			}
 			c := &call{f: f, r: r, m: m, text: text, hits: &hits}
 			r.emit(c)
 		}
 	}
 	return Dedupe(f, hits)
+}
+
+var reDeclares = regexp.MustCompile(`\b(?:def|class|function\*?|func|fun|fn|interface|struct|enum|trait|object)\s+(?:self\.)?$`)
+
+// declares reports whether a match names something that the code defines
+// itself, such as "def md5(", or compares with a value.
+func declares(text []byte, start, end int) bool {
+	for start < end && !isWord(text[start]) {
+		start++
+	}
+	line := start
+	for line > 0 && text[line-1] != '\n' {
+		line--
+	}
+	before := text[line:start]
+	trimmed := bytes.TrimRight(before, " \t")
+	return reDeclares.Match(before) || bytes.HasSuffix(trimmed, []byte("!=")) || bytes.HasSuffix(trimmed, []byte("=="))
+}
+
+func isWord(b byte) bool {
+	return b == '_' || b >= '0' && b <= '9' || b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= 0x80
+}
+
+// HybridNote explains a classical exchange beside ML-KEM in one file.
+const HybridNote = "This file also uses ML-KEM, so this is probably half of a hybrid key exchange or a fallback for older peers."
+
+// MarkHybrids finds classical key exchange in a file that also runs a
+// post-quantum one. The two are nearly always combined.
+func MarkHybrids(hits []Hit) {
+	inCode := func(h *Hit) bool { return h.Use != TLSConfig && h.Use != SSHConfig }
+	pq := false
+	for i := range hits {
+		h := &hits[i]
+		pq = pq || inCode(h) && h.Algorithm.IsPostQuantum() && h.Algorithm.Primitive == algo.KEM
+	}
+	if !pq {
+		return
+	}
+	for i := range hits {
+		h := &hits[i]
+		if inCode(h) && !h.Algorithm.IsPostQuantum() && h.Algorithm.Primitive == algo.KeyAgreement && h.Algorithm.Family != "DH" && h.Note == "" {
+			h.Fallback, h.Note = true, HybridNote
+		}
+	}
 }
 
 // call is one match of a rule.
@@ -244,6 +294,11 @@ func MarkGroups(hits []Hit) {
 // fixed reports the same algorithm on every match.
 func fixed(use string, list ...algo.Algorithm) func(*call) {
 	return func(c *call) { c.add(use, list...) }
+}
+
+// named reports the algorithm with this name on every match.
+func named(use, name string, hint algo.Primitive) func(*call) {
+	return fixed(use, algo.Parse(name, hint)...)
 }
 
 // argName reads the algorithm from string argument i.

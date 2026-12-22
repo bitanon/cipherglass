@@ -433,6 +433,19 @@ func x509Signature(name string) *algo.Algorithm {
 }
 
 func (s *scanner) composite(n *ast.CompositeLit) {
+	var elem ast.Expr
+	switch t := n.Type.(type) {
+	case *ast.ArrayType:
+		elem = t.Elt
+	case *ast.MapType:
+		elem = t.Value
+	}
+	if elem != nil {
+		if pkg, name := s.ref(elem); pkg == "crypto/tls" && name == "CurveID" {
+			s.curveIDs(n)
+		}
+		return
+	}
 	pkg, name := s.ref(n.Type)
 	switch {
 	case pkg == "crypto/tls" && name == "Config":
@@ -469,6 +482,23 @@ func (s *scanner) composite(n *ast.CompositeLit) {
 	}
 }
 
+// curveIDs reads a list of TLS key exchange groups.
+func (s *scanner) curveIDs(lit *ast.CompositeLit) {
+	if s.done[lit] {
+		return
+	}
+	s.done[lit] = true
+	var list []algo.Algorithm
+	for _, e := range lit.Elts {
+		if kv, ok := e.(*ast.KeyValueExpr); ok {
+			e = kv.Value
+		}
+		_, id := s.ref(e)
+		list = append(list, algo.Parse(strings.TrimPrefix(id, "Curve"), algo.KeyAgreement)...)
+	}
+	s.groups(lit, "tls", rules.TLSConfig, list)
+}
+
 func (s *scanner) tlsField(kv *ast.KeyValueExpr, field string) {
 	_, version := s.ref(kv.Value)
 	switch field {
@@ -486,16 +516,9 @@ func (s *scanner) tlsField(kv *ast.KeyValueExpr, field string) {
 			s.add(kv, "tls", rules.TLSConfig, "The highest version allowed is "+map[string]string{"VersionTLS12": "TLS 1.2", "VersionTLS11": "TLS 1.1", "VersionTLS10": "TLS 1.0"}[version]+". Post-quantum key exchange needs TLS 1.3.", algo.NewProtocol("TLS 1."+version[len(version)-1:]))
 		}
 	case "CurvePreferences":
-		lit, ok := s.resolve(kv.Value).(*ast.CompositeLit)
-		if !ok {
-			return
+		if lit, ok := s.resolve(kv.Value).(*ast.CompositeLit); ok {
+			s.curveIDs(lit)
 		}
-		var list []algo.Algorithm
-		for _, e := range lit.Elts {
-			_, id := s.ref(e)
-			list = append(list, algo.Parse(strings.TrimPrefix(id, "Curve"), algo.KeyAgreement)...)
-		}
-		s.groups(kv, "tls", rules.TLSConfig, list)
 	case "CipherSuites":
 		lit, ok := s.resolve(kv.Value).(*ast.CompositeLit)
 		if !ok {

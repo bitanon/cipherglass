@@ -103,7 +103,7 @@ func Text(w io.Writer, c *Context) error {
 	}
 	p("")
 	if n := len(r.Findings) - len(finding.Production(r.Findings)); n > 0 && !c.Tests {
-		p("%s", paint("2", plural(n, "finding", "findings")+" in test code left out (--include-tests)."))
+		p("%s", paint("2", plural(n, "finding", "findings")+" in tests, docs and examples left out (--include-tests)."))
 	}
 	if r.Ignored > 0 {
 		p("%s", paint("2", plural(r.Ignored, "finding", "findings")+" turned off by a comment."))

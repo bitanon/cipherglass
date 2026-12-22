@@ -21,9 +21,17 @@ func init() {
 		{id: "js-hash", needs: node, match: `\bcreateHash\s*\(`, emit: argName(Hashing, 0, algo.Hash)},
 		{id: "js-hash", needs: node, match: `\bcrypto\s*\.\s*hash\s*\(`, emit: argName(Hashing, 0, algo.Hash)},
 		{id: "js-hmac", needs: node, match: `\bcreateHmac\s*\(`, emit: func(c *call) { c.add(MACs, algo.NewHMAC(knownHash(c.str(0)))) }},
-		{id: "js-cipher", needs: node, match: `\bcreate(?:Cipher|Decipher)(?:iv)?\s*\(`, emit: argName(Encrypt, 0, "")},
+		{id: "js-cipher", needs: node, match: `\bcreate(?:Cipher|Decipher)(?:iv)?\s*\(`, emit: func(c *call) {
+			// Node takes at least two arguments. One is somebody else's helper.
+			if len(c.arguments()) > 1 {
+				c.name(Encrypt, c.arg(0), "")
+			}
+		}},
 		{id: "js-keypair", needs: node, match: `\bgenerateKeyPair(?:Sync)?\s*\(`, emit: nodeKeyPair},
 		{id: "js-sign", needs: node, match: `\bcreate(?:Sign|Verify)\s*\(`, emit: func(c *call) {
+			if strings.HasPrefix(c.arg(0), "{") {
+				return
+			}
 			s := c.str(0)
 			if a := algo.Parse(s, algo.Signature); len(a) > 0 && a[0].Primitive == algo.Signature {
 				c.add(SignVerify, a...)

@@ -252,10 +252,18 @@ func Bytes(rel string, src []byte, opt Options) (o outcome) {
 		if o.lang != source.Text {
 			x.Language = string(o.lang)
 		}
+		if x.Checksum {
+			x.Assessment = algo.Assessment{Class: algo.Safe, Severity: algo.Info, Category: -1}
+		}
 		x.Reason = algo.Reason(x.Algorithm, x.Assessment)
 		x.Advice = Advise(x.Algorithm, x.Assessment, x.Use, x.Source, o.lang)
-		if x.Fallback {
+		switch {
+		case x.Fallback && x.Note == rules.HybridNote:
+			x.Advice = "Check that the shared key is derived from both exchanges, and that peers prefer the post-quantum one."
+		case x.Fallback:
 			x.Advice = "Remove it once every peer supports the post-quantum group."
+		case x.Checksum:
+			x.Reason, x.Advice = "The code marks this hash as not used for security.", ""
 		}
 		o.findings = append(o.findings, x)
 	}
@@ -287,15 +295,19 @@ func Bytes(rel string, src []byte, opt Options) (o outcome) {
 	} else {
 		hits = rules.Scan(f)
 	}
+	rules.MarkHybrids(hits)
 	src2 := finding.Code
 	switch o.lang {
 	case source.Config, source.YAML, source.Terraform, source.JSON, source.XML:
 		src2 = finding.Config
 	}
 	for _, h := range hits {
-		emit(finding.Finding{Rule: h.Rule, Algorithm: h.Algorithm, Use: h.Use, Source: src2, Note: h.Note, Fallback: h.Fallback}, h.Offset)
+		emit(finding.Finding{Rule: h.Rule, Algorithm: h.Algorithm, Use: h.Use, Source: src2, Note: h.Note, Fallback: h.Fallback, Checksum: h.Checksum}, h.Offset)
 	}
 	for _, it := range artifact.Text(src) {
+		if line, _ := f.Position(it.Offset); it.Rule == "ssh-public-key" && o.lang != source.Text && f.OnlyComment(line) {
+			continue // an example in the documentation of the code
+		}
 		addItem(it, it.Offset)
 	}
 	o.libraries = dependencies(rel, src)
@@ -315,12 +327,15 @@ func isMinified(src []byte) bool {
 }
 
 var (
-	reTestDir  = regexp.MustCompile(`(?i)(?:^|/)(?:tests?|__tests__|specs?|testdata|test[-_]?fixtures|fixtures|e2e|testing|__mocks__|mocks?|androidTest|integration[-_]?tests?|[\w.-]+[-_.]tests?)/`)
-	reTestFile = regexp.MustCompile(`(?:_test\.\w+|\.(?:test|spec)\.\w+|_spec\.rb|(?:^|/)test_[^/]*\.py|(?:^|/)conftest\.py|Tests?\.(?:java|kt|scala|cs|swift|php)|IT\.java)$`)
+	reTestDir  = regexp.MustCompile(`(?i)(?:^|/)(?:tests?|__tests__|specs?|testdata|test[-_]?fixtures|fixtures|e2e|testing|__mocks__|mocks?|androidTest|integration[-_]?tests?|[\w.-]+[-_.]tests?|\w*[^\W_]tests?|docs?|examples?|samples?|demos?)/`)
+	reNotTest  = regexp.MustCompile(`(?i)(?:^|/)(?:latest|greatest|contests?|attest|protests?)/`)
+	reTestFile = regexp.MustCompile(`(?:_test\.\w+|\.(?:test|spec)\.\w+|_spec\.rb|(?:^|/)test_[^/]*\.py|(?:^|/)conftest\.py|Tests?\.(?:java|kt|scala|cs|swift|php)|IT\.java|\.(?:md|mdx|rst|adoc))$`)
 )
 
-// IsTest reports whether a path looks like test code.
-func IsTest(rel string) bool { return reTestDir.MatchString(rel) || reTestFile.MatchString(rel) }
+// IsTest reports whether a path looks like a test, a document or an example.
+func IsTest(rel string) bool {
+	return reTestFile.MatchString(rel) || reTestDir.MatchString(reNotTest.ReplaceAllString(rel, "/"))
+}
 
 var reSecret = regexp.MustCompile(`(["'` + "`" + `])([A-Za-z0-9+/=_\-]{24,})(["'` + "`" + `])`)
 

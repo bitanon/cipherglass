@@ -207,7 +207,7 @@ footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line);
     <li>It reads source code, configuration, certificates and keys. It does not run the program or look at network traffic.</li>
     <li>Cryptography inside third-party packages, databases, cloud services and hardware is not visible here, beyond the libraries listed above.</li>
     <li>An algorithm that is picked at run time is reported as not visible, and not guessed.</li>
-    {{if .TestsLeftOut}}<li>{{plural .TestsLeftOut "finding" "findings"}} in test code {{if eq .TestsLeftOut 1}}is{{else}}are{{end}} left out.</li>{{end}}
+    {{if .TestsLeftOut}}<li>{{plural .TestsLeftOut "finding" "findings"}} in tests, docs and examples {{if eq .TestsLeftOut 1}}is{{else}}are{{end}} left out.</li>{{end}}
     {{if .R.Ignored}}<li>{{plural .R.Ignored "finding" "findings"}} turned off by a comment in the code.</li>{{end}}
     {{range .R.Skipped}}<li>Not read, {{.Reason}}: {{plural .Files "path" "paths"}}, such as <code>{{.Example}}</code>.</li>{{end}}
   </ul>

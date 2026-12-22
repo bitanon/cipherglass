@@ -32,3 +32,6 @@ const text = "crypto.createHash('md5')"
 const re = /createHash\('md5'\)/g
 const tpl = `id ${crypto.createHash('md5').digest('hex')}` // want: MD5
 /* crypto.createHash('md5') */
+
+function createCipher(config) {}
+createCipher(settings);

@@ -186,6 +186,15 @@ func init() {
 				c.add(KeyExchange, algo.NewDH(n))
 			}
 		}},
+		{id: "rb-openssl-key", match: `\bPKey\s*\.\s*(?:generate_key|new_raw_(?:private|public)_key)\s*\(?`, emit: func(c *call) {
+			name := c.f.Text(c.whole())
+			name, _, _ = strings.Cut(strings.TrimSpace(name), ",")
+			if v := c.f.Resolve(strings.Trim(name, "() ")); v.IsStr {
+				for _, a := range algo.Parse(v.Str, "") {
+					c.add(useFor(a), a)
+				}
+			}
+		}},
 		{id: "rb-openssl-cipher", match: `\bCipher(?:\s*::\s*Cipher)?\s*(?:\.|::)\s*new\s*\(?\s*["']([^"'\n]+)["']`, inStrings: true, emit: groupName(Encrypt, "")},
 		{id: "rb-openssl-cipher", match: `\bCipher\s*::\s*AES(?:(128|192|256))?\s*\.\s*new`, emit: func(c *call) {
 			c.add(Encrypt, algo.NewCipher("AES", source.Literal(c.group(1)).Int, ""))

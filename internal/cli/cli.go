@@ -49,7 +49,7 @@ Options:
       --write-baseline FILE
                         accept the present findings as the baseline
       --exclude GLOB    leave out paths, and repeat for more than one
-      --include-tests   include test code in reports and in --fail-on
+      --include-tests   include tests, docs and examples in reports and --fail-on
       --include-vendored
                         also scan dependency and build directories
       --no-snippets     leave source lines out of every report

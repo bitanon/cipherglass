@@ -10,10 +10,11 @@ import (
 
 func init() {
 	const (
-		jca    = `\b(?:java\.security|javax\.crypto|KeyPairGenerator|MessageDigest|Cipher|KeyAgreement)\b`
-		jsse   = `\bjavax\.net\.ssl\b|\bSSLContext\b|\bokhttp3\b|\bio\.netty\b`
-		bc     = `\borg\.(?:bouncycastle|spongycastle)\b`
-		tokens = `\bio\.jsonwebtoken\b|\bcom\.auth0\b|\bcom\.nimbusds\b|\borg\.jose4j\b|\bspringframework\.security\b`
+		jca     = `\b(?:java\.security|javax\.crypto|KeyPairGenerator|MessageDigest|Cipher|KeyAgreement)\b`
+		jsse    = `\bjavax\.net\.ssl\b|\bSSLContext\b|\bokhttp3\b|\bio\.netty\b`
+		bc      = `\borg\.(?:bouncycastle|spongycastle)\b`
+		tinkPkg = `\bcom\.google\.crypto\.tink\b`
+		tokens  = `\bio\.jsonwebtoken\b|\bcom\.auth0\b|\bcom\.nimbusds\b|\borg\.jose4j\b|\bspringframework\.security\b`
 	)
 	register([]rule{
 		{id: "java-cipher", needs: jca, match: `\bCipher\s*\.\s*getInstance\s*\(`, emit: argName(Encrypt, 0, algo.Encryption)},
@@ -83,6 +84,8 @@ func init() {
 		}},
 		{id: "java-bc-rsa-params", needs: bc, match: `\bRSAKeyGenerationParameters\s*\(`, emit: func(c *call) { c.add(KeyGen, algo.NewRSA(algo.PublicKey, c.num(2))) }},
 		{id: "java-bc-engine", needs: bc, match: `\b(RSA|ElGamal|SM2)(?:Blinded)?Engine\s*\(`, emit: groupName(Encrypt, algo.Encryption)},
+		{id: "java-tink", needs: tinkPkg, match: `\bX25519\s*\.\s*(?:generatePrivateKey|publicFromPrivate|computeSharedSecret)\s*\(`, emit: named(KeyExchange, "x25519", algo.KeyAgreement)},
+		{id: "java-tink", needs: tinkPkg, match: `\bEd25519(?:Sign|Verify)\s*(?:\(|\.\s*KeyPair\b)`, emit: named(SignVerify, "ed25519", algo.Signature)},
 		{id: "java-bc-signer", needs: bc, match: `\b(Ed25519|Ed448|ECDSA|DSA|RSADigest|PSS|SM2|MLDSA|SLHDSA)(?:ph|ctx)?Signer\s*\(`, emit: func(c *call) {
 			g := c.group(1)
 			switch g {

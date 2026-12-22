@@ -58,3 +58,12 @@ ssh_key = paramiko.RSAKey.generate(2048)  # want: RSA-2048
 old = hashlib.sha1(b"x")  # pqc-scanner:ignore a file checksum
 # pqc-scanner:ignore the partner's format
 old2 = hashlib.md5(b"x")
+
+
+def md5(path):
+    """A function named like a hash is not a use of it."""
+
+
+numbers = rsa.RSAPublicNumbers(65537, modulus)  # want: RSA
+point = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), raw)  # want: EC key P-256
+etag = hashlib.md5(body, usedforsecurity=False)  # want: MD5

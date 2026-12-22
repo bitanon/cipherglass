@@ -7,3 +7,6 @@ c = OpenSSL::Cipher.new('aes-256-gcm') # want: AES-256-GCM
 d = Digest::MD5.hexdigest(x) # want: MD5
 m = OpenSSL::HMAC.hexdigest('SHA256', k, x) # want: HMAC-SHA-256
 t = JWT.encode(claims, key, 'RS256') # want: RSA-PKCS1v15
+
+exchange = OpenSSL::PKey.generate_key("X25519") # want: X25519
+signer = OpenSSL::PKey.generate_key("ML-DSA-65") # want: ML-DSA-65

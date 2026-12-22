@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/dipu-bd/pqc-scanner/internal/algo"
@@ -26,7 +27,22 @@ func init() {
 		{id: "py-cryptography-ec", needs: hazmat, match: `\bec\s*\.\s*(?:generate_private_key|derive_private_key)\s*\(`, emit: func(c *call) {
 			c.add(KeyGen, algo.NewEC(algo.PublicKey, lastCurve(c.f.Text(c.whole()))))
 		}},
-		{id: "py-cryptography-ecdsa", needs: hazmat, match: `\bec\s*\.\s*ECDSA\s*\(`, emit: fixed(SignVerify, algo.NewEC(algo.Signature, ""))},
+		{id: "py-cryptography-ecdsa", needs: hazmat, match: `(?:\bec\s*\.\s*|[^\w.])ECDSA\s*\(`, emit: fixed(SignVerify, algo.NewEC(algo.Signature, ""))},
+		{id: "py-cryptography-numbers", needs: hazmat, match: `\b(RSA|DSA|DH|EllipticCurve)(?:Private|Public)Numbers\s*\(`, emit: func(c *call) {
+			switch c.group(1) {
+			case "RSA":
+				c.add(KeyImport, algo.NewRSA(algo.PublicKey, 0))
+			case "DSA":
+				c.add(KeyImport, algo.NewDSA(0))
+			case "DH":
+				c.add(KeyImport, algo.NewDH(0))
+			default:
+				c.add(KeyImport, algo.NewEC(algo.PublicKey, lastCurve(c.f.Text(c.whole()))))
+			}
+		}},
+		{id: "py-cryptography-numbers", needs: hazmat, match: `\bEllipticCurvePublicKey\s*\.\s*from_encoded_point\s*\(`, emit: func(c *call) {
+			c.add(KeyImport, algo.NewEC(algo.PublicKey, lastCurve(c.f.Text(c.whole()))))
+		}},
 		{id: "py-cryptography-ecdh", needs: hazmat, match: `\bec\s*\.\s*ECDH\s*\(`, emit: fixed(KeyExchange, algo.NewEC(algo.KeyAgreement, ""))},
 		{id: "py-cryptography-dsa", needs: hazmat, match: `\bdsa\s*\.\s*generate_(?:private_key|parameters)\s*\(`, emit: func(c *call) {
 			c.add(KeyGen, algo.NewDSA(c.anyNum()))
@@ -158,9 +174,9 @@ func init() {
 		}},
 
 		// Standard library
-		{id: "py-hashlib", needs: `\bhashlib\b`, match: `\bhashlib\s*\.\s*(md5|sha1|sha224|sha256|sha384|sha512|sha3_\d+|shake_\d+|blake2[bs])\b`, emit: groupName(Hashing, algo.Hash)},
-		{id: "py-hashlib", needs: `\bfrom\s+hashlib\s+import\b`, match: `(?:^|[^\w.])(md5|sha1|sha224|sha256|sha384|sha512|blake2[bs])\s*\(`, emit: groupName(Hashing, algo.Hash)},
-		{id: "py-hashlib", needs: `\bhashlib\b`, match: `\bhashlib\s*\.\s*new\s*\(`, emit: argName(Hashing, 0, algo.Hash)},
+		{id: "py-hashlib", needs: `\bhashlib\b`, match: `\bhashlib\s*\.\s*(md5|sha1|sha224|sha256|sha384|sha512|sha3_\d+|shake_\d+|blake2[bs])\b`, emit: checksum(groupName(Hashing, algo.Hash))},
+		{id: "py-hashlib", needs: `\bfrom\s+hashlib\s+import\b`, match: `(?:^|[^\w.])(md5|sha1|sha224|sha256|sha384|sha512|blake2[bs])\s*\(`, emit: checksum(groupName(Hashing, algo.Hash))},
+		{id: "py-hashlib", needs: `\bhashlib\b`, match: `\bhashlib\s*\.\s*new\s*\(`, emit: checksum(argName(Hashing, 0, algo.Hash))},
 		{id: "py-hashlib-kdf", needs: `\bhashlib\b`, match: `\bhashlib\s*\.\s*(pbkdf2_hmac|scrypt)\s*\(`, emit: func(c *call) {
 			if c.group(1) == "scrypt" {
 				c.add(Derive, algo.NewKDF("scrypt", ""))
@@ -254,4 +270,19 @@ func pyKDF(name string) algo.Algorithm {
 		"Scrypt": algo.NewKDF("scrypt", ""), "Argon2id": algo.Parse("argon2id", "")[0],
 		"ConcatKDFHash": algo.NewKDF("Concat KDF", ""), "X963KDF": algo.NewKDF("X9.63 KDF", ""), "KBKDFHMAC": algo.NewKDF("KBKDF", ""),
 	}[name]
+}
+
+var reNotSecurity = regexp.MustCompile(`\busedforsecurity\b["']?\s*[=:]\s*False`)
+
+// checksum marks a weak hash that is made with usedforsecurity=False.
+func checksum(emit func(*call)) func(*call) {
+	return func(c *call) {
+		start := len(*c.hits)
+		emit(c)
+		if reNotSecurity.Match(c.f.Code[c.whole().Start:c.whole().End]) {
+			for i := range (*c.hits)[start:] {
+				(*c.hits)[start+i].Checksum = true
+			}
+		}
+	}
 }
