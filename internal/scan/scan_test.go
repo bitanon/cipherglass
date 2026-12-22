@@ -17,7 +17,7 @@ var reWant = regexp.MustCompile(`want: ([^*\n]+)`)
 // comment "want: A | B" lists the algorithms a line must give, and a line
 // without one must give nothing.
 func TestSamples(t *testing.T) {
-	files, _ := filepath.Glob("testdata/*")
+	files, _ := filepath.Glob("testdata/samples/*")
 	if len(files) < 20 {
 		t.Fatalf("only %d sample files", len(files))
 	}

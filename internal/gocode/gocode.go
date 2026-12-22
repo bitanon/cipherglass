@@ -23,7 +23,9 @@ func Scan(f *source.File) ([]rules.Hit, error) {
 	if file == nil {
 		return nil, err
 	}
-	s := &scanner{f: f, base: fset.File(file.Pos()).Base(), imports: map[string]string{}, consts: map[string]ast.Expr{}, done: map[ast.Node]bool{}}
+	// A new file set gives its first file the base 1. Without a package
+	// clause the file has no position to ask for it.
+	s := &scanner{f: f, base: 1, imports: map[string]string{}, consts: map[string]ast.Expr{}, done: map[ast.Node]bool{}}
 	for _, im := range file.Imports {
 		p, _ := strconv.Unquote(im.Path.Value)
 		name := path.Base(p)

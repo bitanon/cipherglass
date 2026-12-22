@@ -32,7 +32,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .kind { margin: 0 0 6px; }
 .meta { font-size: 14px; }
 .lead { font-size: 20px; line-height: 1.45; max-width: 60ch; }
-code, .place { font-family: var(--mono); font-size: 13px; }
+code, .place { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
 .figures { display: grid; grid-template-columns: repeat(4, 1fr); margin: 32px 0 0; border-block: 1px solid var(--line); }
 .figures > div { padding: 16px 20px; border-left: 1px solid var(--line); }
 .figures > div:first-child { border-left: 0; padding-left: 0; }
@@ -71,7 +71,8 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; }
 th { text-align: left; font-weight: 600; font-size: 14px; color: var(--soft); }
 th, td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-td .place { color: var(--soft); overflow-wrap: anywhere; }
+td .place { color: var(--soft); display: inline-block; min-width: 300px; }
+td.long { overflow-wrap: anywhere; min-width: 180px; }
 .nowrap { white-space: nowrap; }
 ul.plain { padding-left: 20px; margin: 8px 0; max-width: 72ch; }
 ul.plain li { margin: 4px 0; }
@@ -87,6 +88,14 @@ footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line);
   .item .tag span { display: inline; margin-left: 8px; }
   .time .row { grid-template-columns: 1fr; gap: 3px; margin-bottom: 10px; }
   .years span:nth-child(even) { visibility: hidden; }
+  .stack thead { display: none; }
+  .stack, .stack tbody, .stack tr, .stack td { display: block; }
+  .stack tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .stack td { padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .stack td:first-child { font-weight: 600; }
+  .stack td:empty { display: none; }
+  .stack td[data-l]::before { content: attr(data-l) ": "; color: var(--soft); }
+  td .place { min-width: 0; }
 }
 @media print {
   :root { --paper: #fff; --ink: #000; --soft: #444; --line: #bbb; }
@@ -173,9 +182,9 @@ footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line);
 <section>
   <h2>Certificates</h2>
   <p class="hint">Latest expiry first. A date in red is later than {{.Policy.Name}} fully allows its key type.</p>
-  <div class="scroll"><table>
+  <div class="scroll"><table class="stack">
     <thead><tr><th>Subject</th><th>Key</th><th>Valid until</th><th>File</th></tr></thead>
-    <tbody>{{range .Certs}}<tr><td>{{.Subject}}{{if .CA}} (CA){{end}}</td><td class="nowrap">{{.Key}}</td><td class="nowrap{{if .Late}} high{{end}}">{{.Expires}}</td><td><span class="place">{{.Place}}</span></td></tr>{{end}}</tbody>
+    <tbody>{{range .Certs}}<tr><td class="long">{{.Subject}}{{if .CA}} (CA){{end}}</td><td class="nowrap" data-l="Key">{{.Key}}</td><td class="nowrap{{if .Late}} high{{end}}" data-l="Valid until">{{.Expires}}</td><td><span class="place">{{.Place}}</span></td></tr>{{end}}</tbody>
   </table></div>
 </section>
 {{end}}
@@ -183,9 +192,10 @@ footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line);
 {{if .R.Libraries}}
 <section>
   <h2>Cryptographic libraries</h2>
-  <div class="scroll"><table>
-    <thead><tr><th>Library</th><th>Version</th><th>Post-quantum support</th><th>File</th></tr></thead>
-    <tbody>{{range .R.Libraries}}<tr><td>{{.Name}}</td><td>{{.Version}}</td><td>{{if .PostQuantum}}{{.PostQuantum}}{{else}}<span class="hint">None that we have confirmed</span>{{end}}</td><td><span class="place">{{if .Project}}{{.Project}}/{{end}}{{.File}}</span></td></tr>{{end}}</tbody>
+  <p class="hint">Read from the dependency files. An empty cell means that we have not confirmed post-quantum support, not that there is none.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Library</th><th>Declared version</th><th>Post-quantum support</th><th>File</th></tr></thead>
+    <tbody>{{range .R.Libraries}}<tr><td>{{.Name}}</td><td>{{.Version}}</td><td>{{.PostQuantum}}</td><td><span class="place">{{if .Project}}{{.Project}}/{{end}}{{.File}}</span></td></tr>{{end}}</tbody>
   </table></div>
 </section>
 {{end}}
@@ -194,9 +204,9 @@ footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line);
 <section>
   <h2>Full inventory</h2>
   <p class="hint">Every algorithm found, including those that need no work. The NIST category is the strength against a quantum computer, from 1 to 5.</p>
-  <div class="scroll"><table>
+  <div class="scroll"><table class="stack">
     <thead><tr><th>Algorithm</th><th class="n">Uses</th><th>Result</th><th>NIST category</th><th>{{.Policy.Name}}</th></tr></thead>
-    <tbody>{{range .Inventory}}<tr><td>{{.Name}}</td><td class="n">{{.Count}}</td><td>{{.Class}}</td><td>{{.Category}}</td><td>{{.Verdict}}</td></tr>{{end}}</tbody>
+    <tbody>{{range .Inventory}}<tr><td>{{.Name}}</td><td class="n" data-l="Uses">{{.Count}}</td><td data-l="Result">{{.Class}}</td><td data-l="NIST category">{{.Category}}</td><td data-l="{{$.Policy.Name}}">{{.Verdict}}</td></tr>{{end}}</tbody>
   </table></div>
 </section>
 {{end}}

@@ -57,7 +57,9 @@ var (
 	reGemfile  = regexp.MustCompile(`(?m)^\s*gem\s+["']([\w-]+)["'](?:\s*,\s*["'][~<>= ]*([\w.]+)["'])?`)
 	reNuGet    = regexp.MustCompile(`<Package(?:Reference|Version)\s+Include="([^"]+)"(?:\s+Version="([^"]+)")?`)
 	rePubspec  = regexp.MustCompile(`(?m)^\s{2}([a-z_0-9]+):\s*["']?[\^>=<~ ]*([\d][\w.+-]*)?`)
-	reMajor    = regexp.MustCompile(`/v\d+$`)
+	// reOwnName is the name of the project itself.
+	reOwnName = regexp.MustCompile(`(?m)^\s*name\s*[=:]\s*["']?([\w.\-]+)`)
+	reMajor   = regexp.MustCompile(`/v\d+$`)
 )
 
 // dependencies reads a manifest and returns the cryptographic libraries in it.
@@ -82,8 +84,15 @@ func dependencies(path string, src []byte) []finding.Library {
 		}
 		out = append(out, finding.Library{Name: name, Version: version, Ecosystem: eco, File: path, Line: line, PostQuantum: k.describe(version)})
 	}
+	own := ""
+	if m := reOwnName.FindStringSubmatch(text); m != nil {
+		own = m[1]
+	}
 	each := func(eco string, re *regexp.Regexp, within string) {
 		for _, m := range re.FindAllStringSubmatchIndex(within, -1) {
+			if within[m[2]:m[3]] == own {
+				continue
+			}
 			v := ""
 			if len(m) > 4 && m[4] >= 0 {
 				v = within[m[4]:m[5]]

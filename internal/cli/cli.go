@@ -306,7 +306,7 @@ func finish(o *options, r *finding.Result, stdout, stderr io.Writer, color bool)
 	switch o.failOn {
 	case "", "none":
 	case "policy":
-		gate = func(f finding.Finding) bool { return p.Judge(f.Algorithm).At(asOf) == policy.Disallowed }
+		gate = func(f finding.Finding) bool { return !f.Checksum && p.Judge(f.Algorithm).At(asOf) == policy.Disallowed }
 	default:
 		level, err := algo.ParseSeverity(o.failOn)
 		if err != nil || level == algo.Info {

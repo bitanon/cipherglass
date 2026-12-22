@@ -51,18 +51,26 @@ func HTML(w io.Writer, c *Context) error {
 	counts := finding.Count(shown)
 	work := groups(needsWork(shown), c.Policy)
 
-	// One timeline row for each algorithm that needs work.
+	// One timeline row for each family that needs work, or more when the
+	// policy treats its key sizes differently.
 	var rows []htmlRow
 	at := map[string]int{}
 	for _, g := range work {
 		if g.Class == algo.Review {
 			continue
 		}
-		if i, ok := at[g.Algorithm.Name]; ok {
+		key := g.Algorithm.Family + "|" + g.Verdict.String()
+		if i, ok := at[key]; ok {
 			rows[i].Count += len(g.Findings)
+			if rows[i].Name != g.Algorithm.Name {
+				rows[i].Name = g.Algorithm.Family
+				if rows[i].Name == "EC" {
+					rows[i].Name = "EC key"
+				}
+			}
 			continue
 		}
-		at[g.Algorithm.Name] = len(rows)
+		at[key] = len(rows)
 		rows = append(rows, timeline(g.Algorithm.Name, len(g.Findings), g.Verdict))
 	}
 	hidden := 0
