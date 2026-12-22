@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test ./...
+  reports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: test -z "$(gofmt -l .)"
+      - name: Fuzz the readers
+        run: |
+          go test ./internal/scan -fuzz FuzzBytes -fuzztime 20s -fuzzminimizetime 1x
+          go test ./internal/artifact -fuzz FuzzText -fuzztime 20s -fuzzminimizetime 1x
+      - name: Make every report from the samples
+        uses: ./
+        with:
+          path: internal/scan/testdata/samples
+          reports: out/report.html out/report.sarif out/report.cbom.json
+      - name: Check the reports against their schemas
+        run: |
+          pip install --quiet jsonschema
+          python3 scripts/check_schemas.py out/report.sarif out/report.cbom.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sample-reports
+          path: out

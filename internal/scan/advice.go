@@ -71,6 +71,10 @@ func Advise(a algo.Algorithm, r algo.Assessment, use string, src finding.Source,
 		if a.Primitive == algo.Signature {
 			return "Keep this certificate type for now. Plan for ML-DSA certificates once your certificate authority issues them."
 		}
+		if a.Curve == "" && a.Bits == 0 {
+			// From a cipher suite, not from a list of groups.
+			return "Cipher suites that name the key exchange are for TLS 1.2, which has no post-quantum one. Offer TLS 1.3 with the X25519MLKEM768 group first, and turn TLS 1.2 off once your clients allow it."
+		}
 		if l == source.Go {
 			return "Add tls.X25519MLKEM768, or remove CurvePreferences: Go 1.24 and later offer it by default."
 		}
