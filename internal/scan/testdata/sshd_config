@@ -1,0 +1,5 @@
+# KexAlgorithms diffie-hellman-group1-sha1
+HostKey /etc/ssh/ssh_host_rsa_key # want: RSA
+KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha256 # want: X25519 | DH-2048
+Ciphers aes256-gcm@openssh.com # want: AES-256-GCM
+MACs -hmac-sha1

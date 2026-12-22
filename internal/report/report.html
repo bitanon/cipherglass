@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Post-quantum readiness: {{.R.Project}}</title>
+<style>
+:root {
+  --paper: #fbfbf9; --ink: #1d2327; --soft: #5b666d; --line: #d9dedf; --panel: #f1f3f2;
+  --first: #b0281a; --plan: #92590a; --review: #35618e; --good: #2c6e49;
+  --bar-ok: #b9d3c5; --bar-dep: #e8c27a; --bar-off: #d9796c;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14191c; --ink: #e4e8e8; --soft: #9aa6ab; --line: #2d363a; --panel: #1b2226;
+    --first: #f08a7c; --plan: #e2ae55; --review: #86b4e0; --good: #7fc49d;
+    --bar-ok: #2f5542; --bar-dep: #8a6420; --bar-off: #8f3a30;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--sans); }
+main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 80px; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.015em; margin: 0 0 16px; overflow-wrap: anywhere; text-wrap: balance; }
+h2 { font-size: 21px; line-height: 1.3; margin: 56px 0 6px; }
+h3 { font-size: 17px; margin: 0; }
+p { margin: 0 0 12px; max-width: 72ch; }
+a { color: inherit; text-underline-offset: 3px; }
+.kind, .meta, .hint { color: var(--soft); }
+.kind { margin: 0 0 6px; }
+.meta { font-size: 14px; }
+.lead { font-size: 20px; line-height: 1.45; max-width: 60ch; }
+code, .place { font-family: var(--mono); font-size: 13px; }
+.figures { display: grid; grid-template-columns: repeat(4, 1fr); margin: 32px 0 0; border-block: 1px solid var(--line); }
+.figures > div { padding: 16px 20px; border-left: 1px solid var(--line); }
+.figures > div:first-child { border-left: 0; padding-left: 0; }
+.figures b { display: block; font-size: 32px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.figures span { font-size: 14px; color: var(--soft); display: block; line-height: 1.4; }
+.high { color: var(--first); } .medium { color: var(--plan); } .low { color: var(--review); } .safe { color: var(--good); }
+
+.time { margin-top: 20px; }
+.time .row { display: grid; grid-template-columns: 210px 1fr; gap: 16px; align-items: center; min-height: 30px; }
+.time .name { font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+.time .name span { color: var(--soft); font-variant-numeric: tabular-nums; }
+.bar { display: flex; height: 16px; gap: 2px; }
+.bar i { display: block; border-radius: 2px; }
+.ok { background: var(--bar-ok); } .dep { background: var(--bar-dep); } .off { background: var(--bar-off); }
+.years { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; color: var(--soft); margin: 14px 0 0; padding: 0; list-style: none; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+.filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0 4px; }
+.filter input { font: inherit; font-size: 15px; padding: 7px 11px; width: min(340px, 100%); color: inherit; background: var(--paper); border: 1px solid var(--soft); border-radius: 6px; }
+.filter input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--review); outline-offset: 2px; }
+.item { display: grid; grid-template-columns: 110px 1fr; gap: 20px; padding: 22px 0; border-top: 1px solid var(--line); }
+.item:first-of-type { margin-top: 12px; }
+.item .tag { font-weight: 600; font-size: 15px; }
+.item .tag span { display: block; font-weight: 400; font-size: 14px; color: var(--soft); }
+.item p { margin: 6px 0 0; }
+.item .use { font-weight: 400; color: var(--soft); }
+details { margin-top: 10px; }
+summary { cursor: pointer; font-size: 15px; width: fit-content; }
+.places { list-style: none; margin: 8px 0 0; padding: 0; }
+.places li { padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.places pre { margin: 3px 0 0; font: 13px/1.5 var(--mono); color: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.places small { display: block; font-size: 14px; color: var(--soft); }
+.scroll { overflow-x: auto; margin-top: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th { text-align: left; font-weight: 600; font-size: 14px; color: var(--soft); }
+th, td { padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td .place { color: var(--soft); overflow-wrap: anywhere; }
+.nowrap { white-space: nowrap; }
+ul.plain { padding-left: 20px; margin: 8px 0; max-width: 72ch; }
+ul.plain li { margin: 4px 0; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+[hidden] { display: none !important; }
+@media (max-width: 720px) {
+  main { padding: 28px 16px 56px; }
+  h1 { font-size: 27px; } .lead { font-size: 18px; }
+  .figures { grid-template-columns: 1fr 1fr; }
+  .figures > div, .figures > div:first-child { padding: 12px 12px 12px 0; border-left: 0; }
+  .figures > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .item { grid-template-columns: 1fr; gap: 6px; }
+  .item .tag span { display: inline; margin-left: 8px; }
+  .time .row { grid-template-columns: 1fr; gap: 3px; margin-bottom: 10px; }
+  .years span:nth-child(even) { visibility: hidden; }
+}
+@media print {
+  :root { --paper: #fff; --ink: #000; --soft: #444; --line: #bbb; }
+  main { max-width: none; padding: 0; } .filter { display: none; }
+  .item, tr { break-inside: avoid; } h2 { break-after: avoid; }
+  .bar i, .legend i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="kind">Post-quantum readiness report</p>
+  <h1>{{.R.Project}}</h1>
+  <p class="lead">{{.Headline}}</p>
+  <p class="meta">Scanned on {{.Date}}. {{plural .R.Files "file" "files"}} read{{if .Languages}}: {{.Languages}}{{end}}.</p>
+</header>
+
+<div class="figures">
+  <div><b class="high">{{.High}}</b><span>do first: data at risk of being recorded now, or keys already too short</span></div>
+  <div><b class="medium">{{.Medium}}</b><span>plan: signatures, keys and outdated ciphers</span></div>
+  <div><b class="low">{{.Low}}</b><span>review: low risk, or the algorithm is not visible</span></div>
+  <div><b class="safe">{{.PublicKeySafe}} of {{.PublicKey}}</b><span>uses of public-key cryptography are already post-quantum</span></div>
+</div>
+
+{{if .Rows}}
+<section>
+  <h2>How long each algorithm stays allowed</h2>
+  <p class="hint">By <a href="{{.Policy.Source}}">{{.Policy.Name}}</a>. {{.Policy.Who}} {{.Policy.Terms}}</p>
+  <div class="time">
+    <div class="row"><div></div><div class="years">{{range .Years}}<span>{{.}}</span>{{end}}</div></div>
+    {{range .Rows}}
+    <div class="row">
+      <div class="name">{{.Name}} <span>{{.Count}}</span></div>
+      <div class="bar" role="img" aria-label="{{.Name}}: {{.Verdict}}" title="{{.Name}}: {{.Verdict}}">
+        {{- if .Allowed}}<i class="ok" style="width:{{pct .Allowed}}"></i>{{end}}
+        {{- if .Deprecated}}<i class="dep" style="width:{{pct .Deprecated}}"></i>{{end}}
+        {{- if .Disallowed}}<i class="off" style="width:{{pct .Disallowed}}"></i>{{end -}}
+      </div>
+    </div>
+    {{end}}
+  </div>
+  <ul class="legend"><li><i class="ok"></i>allowed or not listed</li><li><i class="dep"></i>deprecated</li><li><i class="off"></i>not allowed</li></ul>
+  {{if .Hidden}}<p class="hint">{{plural .Hidden "more algorithm is" "more algorithms are"}} in the full inventory below.</p>{{end}}
+</section>
+{{end}}
+
+{{if .Projects}}
+<section>
+  <h2>Projects</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Project</th><th class="n">Do first</th><th class="n">Plan</th><th class="n">Review</th><th class="n">No action</th><th class="n">Public-key uses, post-quantum</th></tr></thead>
+    <tbody>{{range .Projects}}<tr><td>{{.Name}}</td><td class="n">{{.High}}</td><td class="n">{{.Medium}}</td><td class="n">{{.Low}}</td><td class="n">{{.Safe}}</td><td class="n">{{.PQC}} of {{.PKC}}</td></tr>{{end}}</tbody>
+  </table></div>
+</section>
+{{end}}
+
+{{if .Groups}}
+<section id="work">
+  <h2>What to do, in order</h2>
+  <div class="filter"><input id="q" type="search" placeholder="Filter by file, algorithm or use" aria-label="Filter by file, algorithm or use"><span id="n" class="hint" role="status"></span></div>
+  {{range .Groups}}
+  <article class="item" data-k="{{.Algorithm.Name}} {{.Use}}">
+    <div class="tag {{.Severity}}">{{priority .Severity}}<span>{{plural (len .Findings) "place" "places"}}</span></div>
+    <div>
+      <h3>{{.Algorithm.Name}} <span class="use">{{.Use}}</span></h3>
+      <p>{{.Reason}}</p>
+      {{if .Advice}}<p><b>Fix:</b> {{.Advice}}</p>{{end}}
+      <details{{if le (len .Findings) 3}} open{{end}}>
+        <summary>Show {{plural (len .Findings) "place" "places"}} in {{plural .Files "file" "files"}}</summary>
+        <ul class="places">
+          {{range first .Findings}}<li><span class="place">{{place .}}</span>{{if .Snippet}}<pre>{{.Snippet}}</pre>{{end}}{{if .Note}}<small>{{.Note}}</small>{{end}}</li>
+          {{end}}
+          {{with more .Findings}}<li>{{.}} more are in the JSON output.</li>{{end}}
+        </ul>
+      </details>
+    </div>
+  </article>
+  {{end}}
+</section>
+{{end}}
+
+{{if .Certs}}
+<section>
+  <h2>Certificates</h2>
+  <p class="hint">Latest expiry first. A date in red is later than {{.Policy.Name}} fully allows its key type.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Subject</th><th>Key</th><th>Valid until</th><th>File</th></tr></thead>
+    <tbody>{{range .Certs}}<tr><td>{{.Subject}}{{if .CA}} (CA){{end}}</td><td class="nowrap">{{.Key}}</td><td class="nowrap{{if .Late}} high{{end}}">{{.Expires}}</td><td><span class="place">{{.Place}}</span></td></tr>{{end}}</tbody>
+  </table></div>
+</section>
+{{end}}
+
+{{if .R.Libraries}}
+<section>
+  <h2>Cryptographic libraries</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Library</th><th>Version</th><th>Post-quantum support</th><th>File</th></tr></thead>
+    <tbody>{{range .R.Libraries}}<tr><td>{{.Name}}</td><td>{{.Version}}</td><td>{{if .PostQuantum}}{{.PostQuantum}}{{else}}<span class="hint">None that we have confirmed</span>{{end}}</td><td><span class="place">{{if .Project}}{{.Project}}/{{end}}{{.File}}</span></td></tr>{{end}}</tbody>
+  </table></div>
+</section>
+{{end}}
+
+{{if .Inventory}}
+<section>
+  <h2>Full inventory</h2>
+  <p class="hint">Every algorithm found, including those that need no work. The NIST category is the strength against a quantum computer, from 1 to 5.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Algorithm</th><th class="n">Uses</th><th>Result</th><th>NIST category</th><th>{{.Policy.Name}}</th></tr></thead>
+    <tbody>{{range .Inventory}}<tr><td>{{.Name}}</td><td class="n">{{.Count}}</td><td>{{.Class}}</td><td>{{.Category}}</td><td>{{.Verdict}}</td></tr>{{end}}</tbody>
+  </table></div>
+</section>
+{{end}}
+
+<section>
+  <h2>What this scan covers</h2>
+  <ul class="plain">
+    <li>It reads source code, configuration, certificates and keys. It does not run the program or look at network traffic.</li>
+    <li>Cryptography inside third-party packages, databases, cloud services and hardware is not visible here, beyond the libraries listed above.</li>
+    <li>An algorithm that is picked at run time is reported as not visible, and not guessed.</li>
+    {{if .TestsLeftOut}}<li>{{plural .TestsLeftOut "finding" "findings"}} in test code {{if eq .TestsLeftOut 1}}is{{else}}are{{end}} left out.</li>{{end}}
+    {{if .R.Ignored}}<li>{{plural .R.Ignored "finding" "findings"}} turned off by a comment in the code.</li>{{end}}
+    {{range .R.Skipped}}<li>Not read, {{.Reason}}: {{plural .Files "path" "paths"}}, such as <code>{{.Example}}</code>.</li>{{end}}
+  </ul>
+</section>
+<footer>Made by {{.Tool}} {{.Version}}. The dates come from the policy named above. Check them against its source before you rely on them.</footer>
+</main>
+<script>
+(function () {
+  var q = document.getElementById('q'), n = document.getElementById('n');
+  if (!q) return;
+  var items = [].map.call(document.querySelectorAll('.item'), function (e) {
+    return { el: e, key: e.dataset.k.toLowerCase(), open: e.querySelector('details').open, rows: [].map.call(e.querySelectorAll('.places li'), function (r) { return { el: r, text: r.textContent.toLowerCase() }; }) };
+  });
+  q.addEventListener('input', function () {
+    var t = q.value.trim().toLowerCase(), count = 0;
+    items.forEach(function (i) {
+      var whole = !t || i.key.indexOf(t) >= 0, hits = 0;
+      i.rows.forEach(function (r) { var on = whole || r.text.indexOf(t) >= 0; r.el.hidden = !on; if (on) hits++; });
+      i.el.hidden = hits === 0;
+      i.el.querySelector('details').open = t ? !whole || i.open : i.open;
+      count += hits;
+    });
+    n.textContent = t ? count + (count === 1 ? ' place matches' : ' places match') : '';
+  });
+  window.addEventListener('beforeprint', function () { document.querySelectorAll('details').forEach(function (d) { d.open = true; }); });
+})();
+</script>
+</body>
+</html>

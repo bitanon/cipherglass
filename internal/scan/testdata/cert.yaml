@@ -1,0 +1,9 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+spec:
+  privateKey: # want: ECDSA P-256
+    algorithm: ECDSA
+    size: 256
+---
+script: |
+  openssl genrsa 2048 # want: RSA-2048

@@ -1,0 +1,257 @@
+package rules
+
+import (
+	"strings"
+
+	"github.com/dipu-bd/pqc-scanner/internal/algo"
+	"github.com/dipu-bd/pqc-scanner/internal/source"
+)
+
+func init() {
+	const (
+		hazmat = `\bcryptography\b`
+		pycryp = `\bCrypto(?:dome)?\b`
+		ssl    = `\bssl\b`
+	)
+	register([]rule{
+		// cryptography
+		{id: "py-cryptography-rsa", needs: hazmat, match: `\brsa\s*\.\s*generate_private_key\s*\(`, emit: func(c *call) {
+			v, _ := c.key("key_size")
+			bits := v.Int
+			if bits == 0 {
+				bits = c.num(1)
+			}
+			c.add(KeyGen, algo.NewRSA(algo.PublicKey, bits))
+		}},
+		{id: "py-cryptography-ec", needs: hazmat, match: `\bec\s*\.\s*(?:generate_private_key|derive_private_key)\s*\(`, emit: func(c *call) {
+			c.add(KeyGen, algo.NewEC(algo.PublicKey, lastCurve(c.f.Text(c.whole()))))
+		}},
+		{id: "py-cryptography-ecdsa", needs: hazmat, match: `\bec\s*\.\s*ECDSA\s*\(`, emit: fixed(SignVerify, algo.NewEC(algo.Signature, ""))},
+		{id: "py-cryptography-ecdh", needs: hazmat, match: `\bec\s*\.\s*ECDH\s*\(`, emit: fixed(KeyExchange, algo.NewEC(algo.KeyAgreement, ""))},
+		{id: "py-cryptography-dsa", needs: hazmat, match: `\bdsa\s*\.\s*generate_(?:private_key|parameters)\s*\(`, emit: func(c *call) {
+			c.add(KeyGen, algo.NewDSA(c.anyNum()))
+		}},
+		{id: "py-cryptography-dh", needs: hazmat, match: `\bdh\s*\.\s*generate_parameters\s*\(`, emit: func(c *call) {
+			v, _ := c.key("key_size")
+			bits := v.Int
+			if bits == 0 {
+				bits = c.num(1)
+			}
+			c.add(KeyExchange, algo.NewDH(bits))
+		}},
+		{id: "py-cryptography-edwards", needs: hazmat, match: `\b(X25519|X448|Ed25519|Ed448)(?:Private|Public)Key\s*\.\s*\w+\s*\(`, emit: func(c *call) {
+			for _, a := range algo.Parse(c.group(1), "") {
+				use := KeyGen
+				if !strings.Contains(string(c.f.Code[c.m[0]:c.m[1]]), "generate") {
+					use = KeyImport
+				}
+				c.add(use, a)
+			}
+		}},
+		{id: "py-cryptography-mlkem", needs: hazmat, match: `\b(MLKEM(?:768|1024|512)|MLDSA(?:44|65|87))(?:Private|Public)Key\s*\.\s*\w+\s*\(`, emit: groupName(KeyGen, "")},
+		{id: "py-cryptography-padding", needs: hazmat, match: `\bpadding\s*\.\s*(OAEP|PKCS1v15|PSS)\s*\(`, emit: func(c *call) {
+			switch c.group(1) {
+			case "OAEP":
+				c.add(Encrypt, algo.NewRSA(algo.Encryption, 0).WithPadding("oaep"))
+			case "PSS":
+				c.add(SignVerify, algo.NewRSA(algo.Signature, 0).WithPadding("pss"))
+			default:
+				// The same padding object serves encrypt() and sign(), so look
+				// for the nearest call that takes it.
+				before := string(c.f.Bare[max(0, c.m[0]-300):c.m[0]])
+				if calls := rePyPadded.FindAllString(before, -1); len(calls) > 0 && strings.Contains(calls[len(calls)-1], "crypt") {
+					c.add(Encrypt, algo.NewRSA(algo.Encryption, 0).WithPadding("pkcs1v15"))
+				} else {
+					c.add(SignVerify, algo.NewRSA(algo.Signature, 0).WithPadding("pkcs1v15"))
+				}
+			}
+		}},
+		{id: "py-cryptography-cipher", needs: hazmat, match: `\bCipher\s*\(\s*(?:algorithm\s*=\s*)?(?:algorithms\s*\.\s*)?(AES(?:128|256)?|TripleDES|Blowfish|CAST5|IDEA|SEED|Camellia|SM4|ARC4|ChaCha20)\b`, emit: func(c *call) {
+			rest := string(c.f.Bare[c.m[1]:min(len(c.f.Bare), c.m[1]+300)])
+			mode := ""
+			if m := rePyMode.FindStringSubmatch(rest); m != nil {
+				mode = m[1]
+			}
+			fam := map[string]string{"TripleDES": "3DES", "ARC4": "RC4", "Camellia": "CAMELLIA"}[c.group(1)]
+			bits := 0
+			switch g := c.group(1); {
+			case fam != "":
+			case strings.HasPrefix(g, "AES"):
+				fam = "AES"
+				bits = map[string]int{"AES128": 128, "AES256": 256}[g]
+			default:
+				fam = g
+			}
+			c.add(Encrypt, algo.NewCipher(fam, bits, mode))
+		}},
+		{id: "py-cryptography-aead", needs: hazmat, match: `\b(AESGCM|AESCCM|AESSIV|AESGCMSIV|AESOCB3|ChaCha20Poly1305)\s*(?:\.\s*generate_key\s*)?\(`, emit: func(c *call) {
+			name := c.group(1)
+			if name == "ChaCha20Poly1305" {
+				c.add(Encrypt, algo.NewCipher("ChaCha20", 256, "poly1305"))
+				return
+			}
+			mode := map[string]string{"AESGCM": "gcm", "AESCCM": "ccm", "AESSIV": "siv", "AESGCMSIV": "gcm-siv", "AESOCB3": "ocb"}[name]
+			c.add(Encrypt, algo.NewCipher("AES", c.anyNum(), mode))
+		}},
+		{id: "py-cryptography-fernet", needs: hazmat, match: `\b(?:Multi)?Fernet\s*\(`, emit: fixed(Encrypt, algo.Parse("fernet", "")...)},
+		{id: "py-cryptography-hash", needs: hazmat, match: `\bhashes\s*\.\s*(SHA\d\w*|MD5|BLAKE2[bs]|SM3)\s*\(`, emit: groupName(Hashing, algo.Hash)},
+		{id: "py-cryptography-kdf", needs: hazmat, match: `\b(PBKDF2HMAC|HKDF|HKDFExpand|Scrypt|Argon2id|ConcatKDFHash|X963KDF|KBKDFHMAC)\s*\(`, emit: func(c *call) {
+			c.add(Derive, pyKDF(c.group(1)))
+		}},
+
+		// PyCryptodome
+		{id: "py-pycryptodome-rsa", needs: pycryp, match: `\bRSA\s*\.\s*generate\s*\(`, emit: rsaBits(KeyGen)},
+		{id: "py-pycryptodome-rsa", needs: pycryp, match: `\bRSA\s*\.\s*(?:import_?[kK]ey|construct)\s*\(`, emit: fixed(KeyImport, algo.NewRSA(algo.PublicKey, 0))},
+		{id: "py-pycryptodome-ecc", needs: pycryp, match: `\bECC\s*\.\s*generate\s*\(`, emit: func(c *call) {
+			v, _ := c.key("curve")
+			c.add(KeyGen, algo.NewEC(algo.PublicKey, v.Str))
+		}},
+		{id: "py-pycryptodome-dsa", needs: pycryp, match: `\bDSA\s*\.\s*generate\s*\(`, emit: func(c *call) { c.add(KeyGen, algo.NewDSA(c.anyNum())) }},
+		{id: "py-pycryptodome-pq", needs: pycryp, match: `\b(?:MLKEM|MLDSA|SLHDSA|Hybrid)\s*\.\s*generate\s*\(`, emit: func(c *call) {
+			t := c.f.Text(c.whole())
+			t = strings.TrimRight(t[strings.LastIndexByte(t, '.')+1:], ") ")
+			for _, a := range algo.Parse(t, "") {
+				c.add(useFor(a), a)
+			}
+		}},
+		{id: "py-pycryptodome-dss", needs: pycryp, match: `\bDSS\s*\.\s*new\s*\(`, emit: fixed(SignVerify, algo.NewEC(algo.Signature, ""))},
+		{id: "py-pycryptodome-eddsa", needs: pycryp, match: `\beddsa\s*\.\s*new\s*\(`, emit: fixed(SignVerify, algo.NewEdDSA())},
+		{id: "py-pycryptodome-ecdh", needs: pycryp, match: `\bkey_agreement\s*\(`, emit: fixed(KeyExchange, algo.NewEC(algo.KeyAgreement, ""))},
+		{id: "py-pycryptodome-rsa-cipher", needs: pycryp, match: `\bPKCS1_(OAEP|v1_5)\s*\.\s*new\s*\(`, emit: func(c *call) {
+			if c.group(1) == "OAEP" {
+				c.add(Encrypt, algo.NewRSA(algo.Encryption, 0).WithPadding("oaep"))
+			} else if regexpSignatureImport.Match(c.f.Code) {
+				c.add(SignVerify, algo.NewRSA(algo.Signature, 0).WithPadding("pkcs1v15"))
+			} else {
+				c.add(Encrypt, algo.NewRSA(algo.Encryption, 0).WithPadding("pkcs1v15"))
+			}
+		}},
+		{id: "py-pycryptodome-rsa-sign", needs: pycryp, match: `\b(pkcs1_15|pss|PKCS1_PSS)\s*\.\s*new\s*\(`, emit: func(c *call) {
+			pad := "pss"
+			if c.group(1) == "pkcs1_15" {
+				pad = "pkcs1v15"
+			}
+			c.add(SignVerify, algo.NewRSA(algo.Signature, 0).WithPadding(pad))
+		}},
+		{id: "py-pycryptodome-cipher", needs: pycryp, match: `\b(AES|DES3?|ARC4|ARC2|Blowfish|CAST|Salsa20|ChaCha20(?:_Poly1305)?)\s*\.\s*new\s*\(`, emit: func(c *call) {
+			mode := ""
+			if m := rePyCryptoMode.FindStringSubmatch(c.f.Text(c.whole())); m != nil {
+				mode = m[1]
+			}
+			fam := c.group(1)
+			switch fam {
+			case "DES3":
+				fam = "3DES"
+			case "ARC4":
+				fam = "RC4"
+			case "ARC2":
+				fam = "RC2"
+			case "CAST":
+				fam = "CAST5"
+			case "ChaCha20_Poly1305":
+				fam, mode = "ChaCha20", "poly1305"
+			}
+			c.add(Encrypt, algo.NewCipher(fam, 0, mode))
+		}},
+		{id: "py-pycryptodome-hash", needs: `\bCrypto(?:dome)?\s*\.\s*Hash\b`, match: `\b(SHA(?:1|224|256|384|512|3_\d+)?|MD[245]|RIPEMD(?:160)?|BLAKE2[bs]|SHAKE(?:128|256)|keccak)\s*\.\s*new\s*\(`, emit: func(c *call) {
+			c.add(Hashing, algo.Parse(c.group(1), algo.Hash)...)
+		}},
+
+		// Standard library
+		{id: "py-hashlib", needs: `\bhashlib\b`, match: `\bhashlib\s*\.\s*(md5|sha1|sha224|sha256|sha384|sha512|sha3_\d+|shake_\d+|blake2[bs])\b`, emit: groupName(Hashing, algo.Hash)},
+		{id: "py-hashlib", needs: `\bfrom\s+hashlib\s+import\b`, match: `(?:^|[^\w.])(md5|sha1|sha224|sha256|sha384|sha512|blake2[bs])\s*\(`, emit: groupName(Hashing, algo.Hash)},
+		{id: "py-hashlib", needs: `\bhashlib\b`, match: `\bhashlib\s*\.\s*new\s*\(`, emit: argName(Hashing, 0, algo.Hash)},
+		{id: "py-hashlib-kdf", needs: `\bhashlib\b`, match: `\bhashlib\s*\.\s*(pbkdf2_hmac|scrypt)\s*\(`, emit: func(c *call) {
+			if c.group(1) == "scrypt" {
+				c.add(Derive, algo.NewKDF("scrypt", ""))
+			} else {
+				c.add(Derive, algo.NewKDF("PBKDF2", c.str(0)))
+			}
+		}},
+		{id: "py-hmac", needs: `\bimport\s+[\w, ]*\bhmac\b`, match: `\bhmac\s*\.\s*(?:new|digest)\s*\(`, emit: func(c *call) {
+			text := c.arg(2)
+			if v, t := c.key("digestmod"); t != "" {
+				text = t
+				if v.IsStr {
+					text = v.Str
+				}
+			}
+			v := c.f.Resolve(text)
+			if v.IsStr {
+				text = v.Str
+			}
+			text = strings.TrimPrefix(text, "hashlib.")
+			if h := algo.Parse(text, algo.Hash); len(h) == 1 {
+				c.add(MACs, algo.NewHMAC(h[0].Name))
+			} else {
+				c.add(MACs, algo.NewHMAC(""))
+			}
+		}},
+		{id: "py-ssl-version", needs: ssl, match: `\b(?:ssl\s*\.\s*)?PROTOCOL_(SSLv2|SSLv3|TLSv1(?:_[12])?)\b`, emit: func(c *call) { c.add(TLSConfig, tlsVersion(c.group(1))...) }},
+		{id: "py-ssl-version", needs: ssl, match: `\bmaximum_version\s*=\s*(?:ssl\s*\.\s*)?TLSVersion\s*\.\s*(\w+)`, emit: maxTLS},
+		{id: "py-ssl-version", needs: ssl, match: `\bminimum_version\s*=\s*(?:ssl\s*\.\s*)?TLSVersion\s*\.\s*(SSLv3|TLSv1|TLSv1_1)\b`, emit: func(c *call) { c.add(TLSConfig, tlsVersion(c.group(1))...) }},
+		{id: "py-ssl-curve", needs: ssl, match: `\.\s*(?:set_ecdh_curve|set_groups)\s*\(`, emit: func(c *call) {
+			c.groups(TLSConfig, algo.ParseList(c.str(0), algo.KeyAgreement))
+		}},
+		{id: "py-ssl-ciphers", needs: ssl, match: `\.\s*set_ciphers\s*\(`, emit: func(c *call) { c.add(TLSConfig, algo.ParseList(c.str(0), "")...) }},
+
+		// Other packages
+		{id: "py-jwt", needs: `\b(?:jwt|jose|authlib|joserfc)\b`, match: `\balgorithms?\s*(?::[^=\n]+)?=\s*`, emit: jwtValue},
+		{id: "py-jwt", needs: `\b(?:jwt|jose|authlib|joserfc)\b`, match: `["']alg["']\s*:\s*`, inStrings: true, emit: jwtValue},
+		{id: "py-rsa", needs: `(?m)^\s*(?:import|from)\s+rsa\b`, match: `\brsa\s*\.\s*newkeys\s*\(`, emit: rsaBits(KeyGen)},
+		{id: "py-rsa", needs: `(?m)^\s*(?:import|from)\s+rsa\b`, match: `\brsa\s*\.\s*(encrypt|decrypt|sign|verify)\s*\(`, emit: func(c *call) {
+			if strings.HasSuffix(c.group(1), "crypt") {
+				c.add(Encrypt, algo.NewRSA(algo.Encryption, 0).WithPadding("pkcs1v15"))
+			} else {
+				c.add(SignVerify, algo.NewRSA(algo.Signature, 0).WithPadding("pkcs1v15"))
+			}
+		}},
+		{id: "py-ecdsa", needs: `(?m)^\s*(?:import|from)\s+ecdsa\b`, match: `\bSigningKey\s*\.\s*(?:generate|from_\w+)\s*\(`, emit: func(c *call) {
+			_, curve := c.key("curve")
+			if curve == "" {
+				curve = c.arg(0)
+			}
+			curve = curve[strings.LastIndexByte(curve, '.')+1:]
+			c.add(KeyGen, algo.NewEC(algo.Signature, curve))
+		}},
+		{id: "py-nacl", needs: `\bnacl\b`, match: `\b(SigningKey|VerifyKey|PrivateKey|SealedBox|SecretBox|Box)\s*(?:\.\s*generate\s*)?\(`, emit: func(c *call) {
+			switch c.group(1) {
+			case "SigningKey", "VerifyKey":
+				c.add(SignVerify, algo.NewEC(algo.Signature, "ed25519"))
+			case "SecretBox":
+				c.add(Encrypt, algo.NewCipher("XSalsa20", 0, "poly1305"))
+			default:
+				c.add(KeyExchange, algo.NewEC(algo.KeyAgreement, "x25519"))
+			}
+		}},
+		{id: "py-paramiko", needs: `\bparamiko\b`, match: `\b(RSA|DSS|ECDSA|Ed25519)Key\s*(?:\.\s*(?:generate|from_private_key(?:_file)?))?\s*\(`, emit: func(c *call) {
+			switch c.group(1) {
+			case "RSA":
+				c.add(KeyGen, algo.NewRSA(algo.Signature, c.anyNum()))
+			case "DSS":
+				c.add(KeyGen, algo.NewDSA(c.anyNum()))
+			case "ECDSA":
+				c.add(KeyGen, algo.NewEC(algo.Signature, ""))
+			default:
+				c.add(KeyGen, algo.NewEC(algo.Signature, "ed25519"))
+			}
+		}},
+		{id: "py-oqs", needs: `\boqs\b`, match: `\b(?:KeyEncapsulation|Signature)\s*\(`, emit: argName(KeyGen, 0, "")},
+		{id: "py-password", needs: `\b(?:bcrypt|argon2|passlib)\b`, match: `\b(bcrypt|argon2)\s*\.\s*(?:hashpw|hash|using|PasswordHasher)\s*\(`, emit: groupName(Password, algo.KDF)},
+	}, source.Python)
+}
+
+var (
+	rePyPadded            = mustRE(`\b(?:encrypt|decrypt|sign|verify)\s*\(`)
+	rePyMode              = mustRE(`\bmodes\s*\.\s*(CBC|GCM|CTR|ECB|CFB|OFB|XTS)`)
+	rePyCryptoMode        = mustRE(`\bMODE_(CBC|GCM|CTR|ECB|CFB|OFB|CCM|EAX|SIV|OCB)`)
+	regexpSignatureImport = mustRE(`(?m)^\s*from\s+Crypto(?:dome)?\s*\.\s*Signature\s+import\b.*\bPKCS1_v1_5\b|Signature\.PKCS1_v1_5`)
+)
+
+func pyKDF(name string) algo.Algorithm {
+	return map[string]algo.Algorithm{
+		"PBKDF2HMAC": algo.NewKDF("PBKDF2", ""), "HKDF": algo.NewKDF("HKDF", ""), "HKDFExpand": algo.NewKDF("HKDF", ""),
+		"Scrypt": algo.NewKDF("scrypt", ""), "Argon2id": algo.Parse("argon2id", "")[0],
+		"ConcatKDFHash": algo.NewKDF("Concat KDF", ""), "X963KDF": algo.NewKDF("X9.63 KDF", ""), "KBKDFHMAC": algo.NewKDF("KBKDF", ""),
+	}[name]
+}
