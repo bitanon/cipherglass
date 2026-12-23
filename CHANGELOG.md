@@ -8,6 +8,10 @@
   asyncssh and libsodium.
 - Finds more in JavaScript: the hash packages, `@noble` ciphers and curves,
   secp256k1, wallets, `node-jose`, `openpgp` and `jsrsasign`.
+- Finds more in Java and Kotlin: jose4j, Nimbus and JJWT keys, Commons Codec,
+  and the key derivation, MACs, curves and ML-KEM of Bouncy Castle.
+- Names the size of SHA-3 in Bouncy Castle. `new SHA3Digest(512)` was
+  reported as SHA3-256, so a baseline shows it as new.
 - Reports no constructor of a class's own, and no helper that only has the
   name of a cryptographic function.
 

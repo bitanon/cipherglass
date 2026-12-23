@@ -2,6 +2,7 @@ package rules
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/bitanon/cipherglass/internal/algo"
@@ -15,6 +16,10 @@ func init() {
 		bc      = `\borg\.(?:bouncycastle|spongycastle)\b`
 		tinkPkg = `\bcom\.google\.crypto\.tink\b`
 		tokens  = `\bio\.jsonwebtoken\b|\bcom\.auth0\b|\bcom\.nimbusds\b|\borg\.jose4j\b|\bspringframework\.security\b`
+		jose4j  = `\borg\.jose4j\b`
+		nimbus  = `\bcom\.nimbusds\b`
+		codec   = `\borg\.apache\.commons\.codec\b`
+		okio    = `\bokio\b|\bokhttp3\b`
 	)
 	register([]rule{
 		{id: "java-cipher", needs: jca, match: `\bCipher\s*\.\s*getInstance\s*\(`, emit: argName(Encrypt, 0, algo.Encryption)},
@@ -73,9 +78,17 @@ func init() {
 			p := map[string]string{"RSA": "RS", "ECDSA": "ES", "HMAC": "HS"}[c.group(1)]
 			c.add(Tokens, algo.Parse(p+c.group(2), algo.Signature)...)
 		}},
-		{id: "java-jwe", needs: tokens, match: `\bJWEAlgorithm\s*\.\s*(RSA_OAEP(?:_\d+)?|RSA1_5|ECDH_ES(?:_A\d+KW)?)\b`, emit: func(c *call) {
-			s := strings.Replace(c.group(1), "ECDH_ES_", "ECDH-ES+", 1)
-			c.add(Encrypt, algo.Parse(strings.Replace(s, "ECDH_ES", "ECDH-ES", 1), algo.Encryption)...)
+		{id: "java-jwe", needs: tokens, match: `\bJWEAlgorithm\s*\.\s*(RSA_OAEP(?:_\d+)?|RSA1_5|ECDH_ES(?:_A\d+KW)?)\b`, emit: joseKey},
+		{id: "java-jwe", needs: tokens, match: `\bJwts\s*\.\s*KEY\s*\.\s*(RSA_OAEP(?:_\d+)?|RSA1_5|ECDH_ES(?:_A\d+KW)?)\b`, emit: joseKey},
+		{id: "java-jwe", needs: jose4j, match: `\bKeyManagementAlgorithmIdentifiers\s*\.\s*(RSA_OAEP(?:_\d+)?|RSA1_5|ECDH_ES(?:_A\d+KW)?)\b`, emit: joseKey},
+		{id: "java-jwt", needs: jose4j, match: `\bAlgorithmIdentifiers\s*\.\s*(RSA(?:_PSS)?_USING_SHA\d+|ECDSA_USING_\w+_CURVE_AND_SHA\d+|HMAC_SHA\d+|EDDSA)\b`, emit: jose4jName},
+		{id: "java-jwk", needs: jose4j, match: `\bRsaJwkGenerator\s*\.\s*generateJwk\s*\(`, emit: rsaBits(KeyGen)},
+		{id: "java-jwk", needs: jose4j, match: `\bEcJwkGenerator\s*\.\s*generateJwk\s*\(\s*(?:EllipticCurves\s*\.\s*)?(\w+)`, emit: func(c *call) {
+			c.add(KeyGen, algo.NewEC(algo.PublicKey, c.group(1)))
+		}},
+		{id: "java-jwk", needs: nimbus, match: `\bnew\s+RSAKeyGenerator\s*\(`, emit: rsaBits(KeyGen)},
+		{id: "java-jwk", needs: nimbus, match: `\bnew\s+(?:ECKey|OctetKeyPair)Generator\s*\(\s*Curve\s*\.\s*(\w+)`, emit: func(c *call) {
+			c.add(KeyGen, algo.NewEC(algo.PublicKey, c.group(1)))
 		}},
 
 		// Bouncy Castle's own API
@@ -101,27 +114,111 @@ func init() {
 		}},
 		{id: "java-bc-agreement", needs: bc, match: `\b(X25519|X448|ECDH|ECDHC|ECMQV|DH)(?:Basic)?Agreement\s*\(`, emit: groupName(KeyExchange, algo.KeyAgreement)},
 		{id: "java-bc-content-signer", needs: bc, match: `\b(?:JcaContentSignerBuilder|JcaContentVerifierProviderBuilder)\s*\(`, emit: argName(CertUse, 0, algo.Signature)},
-		{id: "java-bc-digest", needs: bc, match: `\bnew\s+(SHA1|SHA224|SHA256|SHA384|SHA512|SHA3|MD[245]|RIPEMD\d+|SM3|Blake2[bs]|Blake3|Whirlpool)Digest\s*\(`, emit: func(c *call) {
+		{id: "java-bc-digest", needs: bc, match: `\bnew\s+(SHA1|SHA224|SHA256|SHA384|SHA512|SHA3|SHAKE|Keccak|MD[245]|RIPEMD\d+|SM3|Blake2[bs]|Blake3|Whirlpool)Digest\s*\(`, emit: func(c *call) {
 			n := c.group(1)
-			if n == "SHA3" {
-				n = "SHA3-256"
+			switch n {
+			case "SHA3", "Keccak", "SHAKE":
+				bits := c.num(0)
+				if bits == 0 {
+					bits = map[string]int{"SHA3": 256, "Keccak": 288, "SHAKE": 128}[n] // the defaults
+				}
+				sep := "-"
+				if n == "SHAKE" {
+					sep = ""
+				}
+				n += sep + strconv.Itoa(bits)
 			}
 			c.add(Hashing, algo.Parse(n, algo.Hash)...)
+		}},
+		{id: "java-bc-kdf", needs: bc, match: `\bnew\s+(HKDFBytes|PKCS5S2Parameters|PKCS12Parameters|Argon2Bytes)Generator\s*\(`, emit: func(c *call) {
+			c.add(Derive, map[string]algo.Algorithm{
+				"HKDFBytes": algo.NewKDF("HKDF", ""), "PKCS5S2Parameters": algo.NewKDF("PBKDF2", ""),
+				"PKCS12Parameters": algo.NewKDF("PKCS#12 KDF", ""), "Argon2Bytes": algo.Parse("argon2", "")[0],
+			}[c.group(1)])
+		}},
+		{id: "java-bc-mac", needs: bc, match: `\bnew\s+HMac\s*\(\s*(?:new\s+(\w+)Digest\b)?`, emit: func(c *call) { c.add(MACs, algo.NewHMAC(knownHash(c.group(1)))) }},
+		{id: "java-bc-cipher", needs: bc, match: `\bnew\s+AESWrap(?:Pad)?Engine\s*\(`, emit: named(Encrypt, "AES-KW", algo.Encryption)},
+		{id: "java-bc-kdf", needs: bc, match: `\bOpenBSDBCrypt\s*\.\s*(?:generate|checkPassword)\s*\(`, emit: named(Password, "bcrypt", algo.KDF)},
+		{id: "java-bc-kdf", needs: bc, match: `\bSCrypt\s*\.\s*generate\s*\(`, emit: named(Derive, "scrypt", algo.KDF)},
+		{id: "java-bc-kem", needs: bc, match: `\bnew\s+(MLKEM|Kyber|Frodo|NTRU|HQC|SNTRUPrime)(?:KEM)?(?:Generator|Extractor)\s*\(`, emit: func(c *call) {
+			c.add(KeyExchange, algo.Parse(strings.TrimSuffix(c.group(1), "Prime"), algo.KEM)...)
+		}},
+		{id: "java-bc-curve", needs: bc, match: `\b(?:ECNamedCurveTable\s*\.\s*getParameterSpec|(?:CustomNamedCurves|SECNamedCurves|NISTNamedCurves|X962NamedCurves|ECNamedCurveTable)\s*\.\s*getByName)\s*\(`, emit: func(c *call) {
+			if s := c.str(0); algo.Curve(s) != "" {
+				c.add(KeyGen, algo.NewEC(algo.PublicKey, s))
+			}
 		}},
 		{id: "java-bc-cipher", needs: bc, match: `\bnew\s+(AES|DES|DESede|RC4|RC2|Blowfish|Twofish|Camellia|ChaCha|SM4|Salsa20)(?:Fast|Light|7539|Legacy)?Engine\s*\(`, emit: groupName(Encrypt, "")},
 
 		// Helpers
-		{id: "java-digest-utils", needs: `\bDigestUtils\b`, match: `\bDigestUtils\s*\.\s*(md5|sha1|sha256|sha384|sha512|sha)(?:Hex|DigestAsHex|Digest)?\s*\(`, emit: groupName(Hashing, algo.Hash)},
+		{id: "java-digest-utils", needs: `\bDigestUtils\b`, match: `\bDigestUtils\s*\.\s*(md[25]|sha1|sha256|sha384|sha512(?:_\d+)?|sha3_\d+|sha)(?:Hex|DigestAsHex|Digest)?\s*\(`, emit: groupName(Hashing, algo.Hash)},
+		{id: "java-digest-utils", needs: codec, match: `\bnew\s+DigestUtils\s*\(`, emit: func(c *call) {
+			// A constant of MessageDigestAlgorithms has its own rule.
+			if s := c.str(0); s != "" {
+				c.add(Hashing, algo.Parse(s, algo.Hash)...)
+			}
+		}},
+		{id: "java-digest-utils", needs: codec, match: `\bMessageDigestAlgorithms\s*\.\s*(MD[25]|SHA_\d+|SHA3_\d+|SHAKE_?\d+)\b`, emit: groupName(Hashing, algo.Hash)},
+		{id: "java-hmac-utils", needs: codec, match: `\bHmacAlgorithms\s*\.\s*(HMAC_\w+)`, emit: func(c *call) {
+			c.add(MACs, algo.NewHMAC(knownHash(strings.TrimPrefix(c.group(1), "HMAC_"))))
+		}},
+		{id: "java-hmac-utils", needs: codec, match: `\bHmacUtils\s*\.\s*hmac(Md5|Sha\d+)(?:Hex)?\s*\(`, emit: func(c *call) { c.add(MACs, algo.NewHMAC(knownHash(c.group(1)))) }},
+		{id: "java-okio", needs: okio, match: `\.\s*(md5|sha1|sha256|sha512)\s*\(\s*\)`, emit: groupName(Hashing, algo.Hash)},
+		{id: "java-okhttp-tls", needs: `\bokhttp3\b`, match: `\bTlsVersion\s*\.\s*(SSL_3_0|TLS_1_[01])\b`, emit: func(c *call) { c.add(TLSConfig, tlsVersion(c.group(1))...) }},
+		{id: "java-guava-hashing", needs: `\bcom\.google\.common\.hash\b`, match: `\bHashing\s*\.\s*hmac(Md5|Sha\d+)\s*\(`, emit: func(c *call) {
+			c.add(MACs, algo.NewHMAC(knownHash(c.group(1))))
+		}},
 		{id: "java-guava-hashing", needs: `\bcom\.google\.common\.hash\b`, match: `\bHashing\s*\.\s*(md5|sha1|sha256|sha384|sha512)\s*\(`, emit: groupName(Hashing, algo.Hash)},
 		{id: "java-password", needs: `\bspringframework\.security\b|\bBCrypt\b`, match: `\b(BCrypt|SCrypt|Argon2|Pbkdf2)PasswordEncoder\s*\(`, emit: groupName(Password, algo.KDF)},
+		{id: "java-password", needs: `\bBCrypt\b`, match: `\bBCrypt\s*\.\s*(?:hashpw|checkpw|withDefaults|with|verifyer)\s*\(`, emit: named(Password, "bcrypt", algo.KDF)},
 		{id: "java-tink", needs: `\bcom\.google\.crypto\.tink\b`, match: `["'](ECIES_P256|ECDSA_P\d+|ED25519|RSA_SSA_P\w+?_\d+|DHKEM_X25519|DHKEM_P256|AES\d+_GCM|AES\d+_CTR|CHACHA20_POLY1305)`, inStrings: true, emit: tink},
 	}, source.Java, source.Kotlin, source.Scala)
 }
+
+// joseKey reads a key management constant, such as ECDH_ES_A128KW.
+func joseKey(c *call) {
+	s := strings.Replace(c.group(1), "ECDH_ES_", "ECDH-ES+", 1)
+	c.add(Encrypt, algo.Parse(strings.Replace(s, "ECDH_ES", "ECDH-ES", 1), algo.Encryption)...)
+}
+
+// jose4jName reads a signature constant of jose4j, such as
+// ECDSA_USING_P256_CURVE_AND_SHA256.
+func jose4jName(c *call) {
+	s := c.group(1)
+	bits := s[max(0, len(s)-3):]
+	switch {
+	case strings.HasPrefix(s, "RSA_PSS"):
+		s = "PS" + bits
+	case strings.HasPrefix(s, "RSA"):
+		s = "RS" + bits
+	case strings.HasPrefix(s, "HMAC"):
+		s = "HS" + bits
+	case strings.Contains(s, "SECP256K1"):
+		s = "ES256K"
+	case strings.HasPrefix(s, "ECDSA"):
+		s = "ES" + bits
+	}
+	c.add(Tokens, algo.Parse(s, algo.Signature)...)
+}
+
+// androidName reads a constant of Android's KeyProperties, which name the
+// algorithm themselves.
+func androidName(expr string) string {
+	if m := reAndroidKey.FindStringSubmatch(expr); m != nil {
+		return strings.Replace(m[1], "HMAC_", "Hmac", 1)
+	}
+	return ""
+}
+
+var reAndroidKey = regexp.MustCompile(`\bKEY_ALGORITHM_(RSA|EC|XDH|AES|HMAC_SHA\d+)$`)
 
 // javaKeyGen reads the key size from initialize(...) or init(...) on the
 // variable the generator is stored in.
 func javaKeyGen(c *call, hint algo.Primitive) {
 	v := c.f.Resolve(c.arg(0))
+	if s := androidName(c.arg(0)); s != "" {
+		v = source.Value{Str: s, IsStr: true}
+	}
 	if !v.IsStr {
 		c.unknown(KeyGen)
 		return
