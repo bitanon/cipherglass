@@ -12,7 +12,7 @@ go vet ./... && gofmt -l .
 go test ./...
 go test ./internal/scan -fuzz FuzzBytes -fuzztime 30s -fuzzminimizetime 1x
 go run ./cmd/cipherglass scan path
-sh scripts/build.sh 0.2.0          # all platforms, into dist/
+sh scripts/build.sh 0.2.1          # all platforms, into dist/
 ```
 
 ## Layout
