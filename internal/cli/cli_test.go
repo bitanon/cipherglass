@@ -126,3 +126,18 @@ func TestErrors(t *testing.T) {
 	run(t, OK, "policies")
 	run(t, OK, "version")
 }
+
+func TestSummaryOfOneUse(t *testing.T) {
+	for src, want := range map[string]string{
+		"package a\nimport \"crypto/ecdh\"\nvar c = ecdh.X25519()\n":                                             "Start with the one to do first. It protects data",
+		"package a\nimport (\"crypto/rand\"; \"crypto/rsa\")\nfunc f() { rsa.GenerateKey(rand.Reader, 1024) }\n": "Start with the one to do first, where the key is too short",
+	} {
+		dir := t.TempDir()
+		write(t, filepath.Join(dir, "a.go"), src)
+		out, _ := run(t, OK, "scan", dir)
+		// The summary wraps, so compare it as one line.
+		if !strings.Contains(strings.Join(strings.Fields(out), " "), want) {
+			t.Errorf("the summary does not say %q:\n%s", want, out)
+		}
+	}
+}

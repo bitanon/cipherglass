@@ -1,3 +1,8 @@
+# _next_
+
+- Fixes the wording of the summary when only one use is to do first,
+  and wraps the summary in the terminal.
+
 # 0.2.1
 
 - The GitHub Action is named Cipherglass and has an icon, for the GitHub

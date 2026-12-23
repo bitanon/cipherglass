@@ -186,6 +186,10 @@ func headline(c *Context) string {
 	}
 	switch {
 	case high == 0:
+	case high == 1 && short == 1:
+		s += " Start with the one to do first, where the key is too short even today."
+	case high == 1:
+		s += " Start with the one to do first. It protects data that an attacker could record today and decrypt later."
 	case short == high:
 		s += fmt.Sprintf(" Start with the %d to do first, where the keys are too short even today.", high)
 	default:
