@@ -1,3 +1,8 @@
+# 0.2.1
+
+- The GitHub Action is named Cipherglass and has an icon, for the GitHub
+  Marketplace. The scanner itself is unchanged.
+
 # 0.2.0
 
 The first open-source version, under the BSD-3-Clause license.
