@@ -3,8 +3,8 @@ package rules
 import (
 	"strings"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/source"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/source"
 )
 
 func init() {

@@ -3,7 +3,7 @@ package policy
 import (
 	"testing"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
+	"github.com/bitanon/cipherglass/internal/algo"
 )
 
 func TestVerdicts(t *testing.T) {

@@ -1,4 +1,4 @@
-# pqc-scanner
+# Cipherglass
 
 Finds the cryptography in a codebase, shows what a quantum computer could
 break, and says what to move to.
@@ -14,19 +14,19 @@ uses the network, so source code stays where it is.
 ## Install
 
 Download the program from the
-[releases](https://github.com/bitanon/pqc-scanner/releases), or build it with
+[releases](https://github.com/bitanon/cipherglass/releases), or build it with
 Go 1.27 or later:
 
 ```sh
-go install github.com/bitanon/pqc-scanner/cmd/pqc-scanner@latest
+go install github.com/bitanon/cipherglass/cmd/cipherglass@latest
 ```
 
 The programs are not signed yet, so macOS and Windows show a warning at the
 first start. `SHA256SUMS` in each release lists their checksums.
 
 ```sh
-pqc-scanner scan path/to/project
-pqc-scanner scan path/to/project -o report.html -o report.cbom.json
+cipherglass scan path/to/project
+cipherglass scan path/to/project -o report.html -o report.cbom.json
 ```
 
 ## What it finds
@@ -66,9 +66,9 @@ cryptography bill of materials, and `.md` or `.txt`.
 To join the results of many repositories into one report:
 
 ```sh
-pqc-scanner scan shop  --name shop  -f none -o shop.json
-pqc-scanner scan billing --name billing -f none -o billing.json
-pqc-scanner combine shop.json billing.json --name "Acme" -o acme.html
+cipherglass scan shop  --name shop  -f none -o shop.json
+cipherglass scan billing --name billing -f none -o billing.json
+cipherglass combine shop.json billing.json --name "Acme" -o acme.html
 ```
 
 ## In CI
@@ -76,8 +76,8 @@ pqc-scanner combine shop.json billing.json --name "Acme" -o acme.html
 Accept what is there today, and fail only on new uses:
 
 ```sh
-pqc-scanner scan . --write-baseline .pqc-baseline.json   # once, then commit it
-pqc-scanner scan . --baseline .pqc-baseline.json --fail-on medium
+cipherglass scan . --write-baseline .cipherglass-baseline.json   # once, then commit it
+cipherglass scan . --baseline .cipherglass-baseline.json --fail-on medium
 ```
 
 The baseline does not depend on line numbers, so moving code does not make an
@@ -88,15 +88,15 @@ As a GitHub Action:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: bitanon/pqc-scanner@v0.2.0
+- uses: bitanon/cipherglass@v0.2.0
   with:
-    reports: pqc.html pqc.sarif
-    args: --baseline .pqc-baseline.json --fail-on medium
+    reports: cipherglass.html cipherglass.sarif
+    args: --baseline .cipherglass-baseline.json --fail-on medium
 ```
 
-To turn off one finding, put `pqc-scanner:ignore` and a reason in a comment on
+To turn off one finding, put `cipherglass:ignore` and a reason in a comment on
 its line or alone on the line above. Settings for a project go in
-`.pqc-scanner.json`:
+`.cipherglass.json`:
 
 ```json
 {
@@ -104,7 +104,7 @@ its line or alone on the line above. Settings for a project go in
   "exclude": ["third_party/**"],
   "policy": "nist",
   "failOn": "medium",
-  "baseline": ".pqc-baseline.json"
+  "baseline": ".cipherglass-baseline.json"
 }
 ```
 

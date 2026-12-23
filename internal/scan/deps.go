@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bitanon/pqc-scanner/internal/finding"
+	"github.com/bitanon/cipherglass/internal/finding"
 )
 
 // known describes a cryptographic library. since is the first version with

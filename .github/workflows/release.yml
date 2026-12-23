@@ -40,6 +40,6 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           sh scripts/build.sh "$VERSION"
-          test "$(dist/pqc-scanner-linux-amd64 version)" = "pqc-scanner $VERSION"
+          test "$(dist/cipherglass-linux-amd64 version)" = "cipherglass $VERSION"
           awk -v v="# $VERSION" '$0 == v {on=1; next} /^# / && on {exit} on' CHANGELOG.md > notes.md
           gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md

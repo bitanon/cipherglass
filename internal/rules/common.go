@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/source"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/source"
 )
 
 func mustRE(s string) *regexp.Regexp { return regexp.MustCompile(s) }

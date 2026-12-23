@@ -9,13 +9,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/finding"
-	"github.com/bitanon/pqc-scanner/internal/policy"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/finding"
+	"github.com/bitanon/cipherglass/internal/policy"
 )
 
 // Tool names the program in every report. Change it here to rename it.
-const Tool = "pqc-scanner"
+const Tool = "cipherglass"
 
 // Version is the released version. The release workflow reads this line.
 var Version = "0.1.0"

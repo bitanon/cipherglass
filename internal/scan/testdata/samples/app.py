@@ -55,8 +55,8 @@ ctx.maximum_version = ssl.TLSVersion.TLSv1_2  # want: TLS 1.2
 ctx.minimum_version = ssl.TLSVersion.TLSv1_2
 ctx.set_ciphers("ECDHE+AESGCM:!aNULL")
 ssh_key = paramiko.RSAKey.generate(2048)  # want: RSA-2048
-old = hashlib.sha1(b"x")  # pqc-scanner:ignore a file checksum
-# pqc-scanner:ignore the partner's format
+old = hashlib.sha1(b"x")  # cipherglass:ignore a file checksum
+# cipherglass:ignore the partner's format
 old2 = hashlib.md5(b"x")
 
 

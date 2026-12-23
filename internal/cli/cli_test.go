@@ -55,7 +55,7 @@ func TestSettings(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "app.py"), rsaKey)
 	write(t, filepath.Join(dir, "old", "app.py"), rsaKey)
-	write(t, filepath.Join(dir, ".pqc-scanner.json"), `{"name": "Shop", "failOn": "medium", "exclude": ["old/**"]}`)
+	write(t, filepath.Join(dir, ".cipherglass.json"), `{"name": "Shop", "failOn": "medium", "exclude": ["old/**"]}`)
 	out, _ := run(t, Failed, "scan", dir, "-f", "json")
 	var r struct {
 		Project  string
@@ -67,7 +67,7 @@ func TestSettings(t *testing.T) {
 	if r.Project != "Shop" || len(r.Findings) != 1 || r.Findings[0].File != "app.py" {
 		t.Errorf("got %+v", r)
 	}
-	write(t, filepath.Join(dir, ".pqc-scanner.json"), `{"nmae": "typo"}`)
+	write(t, filepath.Join(dir, ".cipherglass.json"), `{"nmae": "typo"}`)
 	run(t, Error, "scan", dir)
 }
 

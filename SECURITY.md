@@ -7,7 +7,7 @@ Fixes are published in new releases, for the latest version only.
 ## Report a vulnerability
 
 Do not open a public issue. Use **Report a vulnerability** in the
-[Security tab](https://github.com/bitanon/pqc-scanner/security) and include the
+[Security tab](https://github.com/bitanon/cipherglass/security) and include the
 version, the steps to reproduce it and its impact. We aim to answer within a
 few business days, and we publish an advisory once a fix is released.
 

@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/finding"
-	"github.com/bitanon/pqc-scanner/internal/policy"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/finding"
+	"github.com/bitanon/cipherglass/internal/policy"
 )
 
 const placesShown = 5
