@@ -1,3 +1,16 @@
+# _next_
+
+- Follows the names that Python and JavaScript files give to their imports,
+  such as `from hashlib import md5 as checksum`, and reads the calls in
+  compiled JavaScript, such as `(0, crypto_1.createHash)("sha256")`.
+- Finds more in Python: MACs, key wrapping, RSA padding, password hashes,
+  JWK and OpenSSL keys, the default algorithm of a JWT, and secp256k1,
+  asyncssh and libsodium.
+- Finds more in JavaScript: the hash packages, `@noble` ciphers and curves,
+  secp256k1, wallets, `node-jose`, `openpgp` and `jsrsasign`.
+- Reports no constructor of a class's own, and no helper that only has the
+  name of a cryptographic function.
+
 # 0.3.0
 
 - Fixes the wording of the summary when it counts a single use,
