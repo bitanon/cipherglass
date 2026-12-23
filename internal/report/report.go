@@ -18,7 +18,7 @@ import (
 const Tool = "cipherglass"
 
 // Version is the released version. The release workflow reads this line.
-var Version = "0.3.0"
+var Version = "0.4.0"
 
 // Context is what a report needs besides the findings.
 type Context struct {
