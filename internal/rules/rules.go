@@ -5,6 +5,7 @@ package rules
 import (
 	"bytes"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/bitanon/cipherglass/internal/algo"
@@ -77,6 +78,10 @@ func register(rules []rule, langs ...source.Lang) {
 func Scan(f *source.File) []Hit {
 	var hits []Hit
 	needs := map[string]bool{}
+	var imports names
+	if len(importsByLang[f.Lang]) > 0 {
+		imports = importedNames(f)
+	}
 	for _, r := range byLang[f.Lang] {
 		if r.needs != "" {
 			ok, done := needs[r.needs]
@@ -93,15 +98,25 @@ func Scan(f *source.File) []Hit {
 			text = f.Code
 		}
 		for _, m := range r.reMatch.FindAllSubmatchIndex(text, -1) {
-			if declares(f.Bare, m[0], m[1]) || f.Lang == source.Dart && ownClass(f.Bare, m[0], m[1]) {
+			if declares(f.Bare, m[0], m[1]) || constructors[f.Lang] && ownClass(f.Bare, m[0], m[1]) {
 				continue
 			}
-			c := &call{f: f, r: r, m: m, text: text, hits: &hits}
+			c := &call{f: f, r: r, m: m, text: text, hits: &hits, names: imports}
+			start := len(hits)
 			r.emit(c)
+			if len(hits) > start && imports.local(text, m[0], m[1]) {
+				// The project's own helper: only a named algorithm counts.
+				hits = append(hits[:start], slices.DeleteFunc(hits[start:], func(h Hit) bool { return h.Algorithm.Primitive == algo.Unknown })...)
+			}
 		}
 	}
+	scanImports(f, imports, &hits)
 	return Dedupe(f, hits)
 }
+
+// constructors lists the languages where a constructor's declaration looks
+// like a call of it.
+var constructors = map[source.Lang]bool{source.Dart: true, source.Java: true, source.Kotlin: true, source.Scala: true}
 
 var reDeclares = regexp.MustCompile(`\b(?:def|class|function\*?|func|fun|fn|interface|struct|enum|trait|object)\s+(?:self\.)?$`)
 
@@ -149,11 +164,13 @@ func MarkHybrids(hits []Hit) {
 
 // call is one match of a rule.
 type call struct {
-	f    *source.File
-	r    *rule
-	m    []int
-	text []byte
-	hits *[]Hit
+	f     *source.File
+	r     *rule
+	m     []int
+	text  []byte
+	hits  *[]Hit
+	path  []string // the groups of an import rule's path
+	names names
 
 	parsed bool
 	args   []source.Span
