@@ -1,8 +1,8 @@
 # AGENTS.md
 
 `pqc-scanner` lists the cryptography in a codebase and says what a quantum
-computer could break. It is a private commercial product. Never publish it,
-its code or its reports.
+computer could break. It is an open-source [Bitanon](https://bitanon.dev)
+project under the BSD-3-Clause license.
 
 ## Commands
 
@@ -11,7 +11,7 @@ go vet ./... && gofmt -l .
 go test ./...
 go test ./internal/scan -fuzz FuzzBytes -fuzztime 30s -fuzzminimizetime 1x
 go run ./cmd/pqc-scanner scan path
-sh scripts/build.sh 0.1.0          # all platforms, into dist/
+sh scripts/build.sh 0.2.0          # all platforms, into dist/
 ```
 
 ## Layout
@@ -29,7 +29,7 @@ sh scripts/build.sh 0.1.0          # all platforms, into dist/
 
 ## Rules
 
-- **Only the standard library.** Customers review what they run.
+- **Only the standard library.** People review what they run on their code.
 - **No network, and no key material in any output.**
 - **Say when something is unknown.** An algorithm chosen at run time is a
   finding to review, never a guess.
@@ -44,3 +44,7 @@ sh scripts/build.sh 0.1.0          # all platforms, into dist/
 - The product name is `Tool` in `internal/report/report.go`, plus the
   settings file, the ignore comment and the module path.
 - Commit messages are one plain title line. No body and no co-author.
+- A release is one `Version X.Y.Z` commit on `main`: set `Version` in
+  `internal/report/report.go`, the action's version in `README.md`, and add a
+  section to `CHANGELOG.md`. The release workflow does the rest.
+- Never name a real project in a sample, a screenshot or an example report.

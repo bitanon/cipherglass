@@ -15,5 +15,11 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; d
     -ldflags "-s -w -X github.com/bitanon/pqc-scanner/internal/report.Version=$version" \
     -o "$out" ./cmd/pqc-scanner
 done
+# The programs contain Go's runtime and standard library, so its license ships too.
+{
+  cat LICENSE
+  printf '\n----\n\nThe programs include parts of Go, under this license:\n\n'
+  cat "$(go env GOROOT)/LICENSE"
+} > dist/LICENSES.txt
 cd dist
 sha256sum "$name"-* > SHA256SUMS
