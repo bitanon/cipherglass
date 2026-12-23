@@ -2,6 +2,13 @@
 
 - Fixes the wording of the summary when only one use is to do first,
   and wraps the summary in the terminal.
+- Finds much more in Dart: the ciphers, signatures, key exchange, password
+  hashes, key derivation and MACs of `cipherlib`, `hashlib`, `cryptography`,
+  `pointycastle` and `encrypt`. Files that are a part of a library now use
+  its imports.
+- Reads the code inside `${...}` in Dart and Kotlin strings.
+- Leaves benchmarks out of the totals, like tests. `--include-tests` adds
+  them.
 
 # 0.2.1
 

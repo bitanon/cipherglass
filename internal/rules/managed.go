@@ -224,67 +224,6 @@ func init() {
 		{id: "rb-tls", match: `\bmax_version\s*[=:]\s*(?:OpenSSL\s*::\s*)?SSL\s*::\s*(TLS1(?:_[12])?)_VERSION\b`, emit: maxTLS},
 		{id: "rb-password", needs: `\bBCrypt\b`, match: `\bBCrypt\s*::\s*Password\s*\.\s*create\b`, emit: fixed(Password, algo.NewKDF("bcrypt", ""))},
 	}, source.Ruby)
-
-	const (
-		castle    = `package:(?:pointycastle|encrypt|basic_utils|fast_rsa)/`
-		dartCrypt = `package:(?:cryptography(?:_\w+)?)/`
-		dartHash  = `package:(?:crypto|hashlib)/`
-	)
-	register([]rule{
-		{id: "dart-pointycastle-rsa", needs: castle, match: `\bRSAKeyGeneratorParameters\s*\(`, emit: func(c *call) { c.add(KeyGen, algo.NewRSA(algo.PublicKey, c.num(1))) }},
-		{id: "dart-pointycastle-rsa", needs: castle, match: `\bgenerateRSAKeyPair\s*\(`, emit: func(c *call) { c.add(KeyGen, algo.NewRSA(algo.PublicKey, c.anyNum())) }},
-		{id: "dart-pointycastle-rsa", needs: castle, match: `\b(OAEPEncoding|PKCS1Encoding|RSAEngine)(?:\s*\.\s*\w+)?\s*\(`, emit: func(c *call) {
-			a := algo.NewRSA(algo.Encryption, 0)
-			switch c.group(1) {
-			case "OAEPEncoding":
-				a = a.WithPadding("oaep")
-			case "PKCS1Encoding":
-				a = a.WithPadding("pkcs1v15")
-			}
-			c.add(Encrypt, a)
-		}},
-		{id: "dart-pointycastle-sign", needs: castle, match: `\b(RSASigner|PSSSigner|ECDSASigner)\s*\(`, emit: func(c *call) {
-			switch c.group(1) {
-			case "RSASigner":
-				c.add(SignVerify, algo.NewRSA(algo.Signature, 0).WithPadding("pkcs1v15"))
-			case "PSSSigner":
-				c.add(SignVerify, algo.NewRSA(algo.Signature, 0).WithPadding("pss"))
-			default:
-				c.add(SignVerify, algo.NewEC(algo.Signature, ""))
-			}
-		}},
-		{id: "dart-pointycastle-ec", needs: castle, match: `\bECDomainParameters\s*\(`, emit: func(c *call) { c.add(KeyGen, algo.NewEC(algo.PublicKey, c.str(0))) }},
-		{id: "dart-pointycastle-ec", needs: castle, match: `\bECCurve_(secp\w+|brainpoolp\w+|prime\w+)\s*\(`, emit: func(c *call) { c.add(KeyGen, algo.NewEC(algo.PublicKey, c.group(1))) }},
-		{id: "dart-pointycastle-ecdh", needs: castle, match: `\bECDHBasicAgreement\s*\(`, emit: fixed(KeyExchange, algo.NewEC(algo.KeyAgreement, ""))},
-		{id: "dart-pointycastle-digest", needs: castle, match: `\b(MD5|SHA1|SHA224|SHA256|SHA384|SHA512|RIPEMD160)Digest\s*\(`, emit: groupName(Hashing, algo.Hash)},
-		{id: "dart-cryptography", needs: dartCrypt, match: `\b(Ed25519|X25519|RsaPss|RsaSsaPkcs1v15|Ecdsa|Ecdh)(?:\s*\.\s*(\w+))?\s*\(`, emit: func(c *call) {
-			curve := c.group(2)
-			switch c.group(1) {
-			case "Ed25519":
-				c.add(SignVerify, algo.NewEC(algo.Signature, "ed25519"))
-			case "X25519":
-				c.add(KeyExchange, algo.NewEC(algo.KeyAgreement, "x25519"))
-			case "RsaPss":
-				c.add(SignVerify, algo.NewRSA(algo.Signature, 0).WithPadding("pss"))
-			case "RsaSsaPkcs1v15":
-				c.add(SignVerify, algo.NewRSA(algo.Signature, 0).WithPadding("pkcs1v15"))
-			case "Ecdsa":
-				c.add(SignVerify, algo.NewEC(algo.Signature, curve))
-			default:
-				c.add(KeyExchange, algo.NewEC(algo.KeyAgreement, curve))
-			}
-		}},
-		{id: "dart-cryptography-cipher", needs: dartCrypt, match: `\bAes(Gcm|Cbc|Ctr)\s*\.\s*with(128|192|256)bits\s*\(`, emit: func(c *call) {
-			c.add(Encrypt, algo.NewCipher("AES", source.Literal(c.group(2)).Int, c.group(1)))
-		}},
-		{id: "dart-hash", needs: dartHash, match: `(?:^|[^\w.])(md5|sha1|sha224|sha256|sha384|sha512)\s*\.\s*(?:convert|bind|startChunkedConversion|string|createSink)\s*\(`, emit: groupName(Hashing, algo.Hash)},
-		{id: "dart-hash", needs: `package:hashlib/`, match: `\b(md5|sha1|sha224|sha256|sha384|sha512)sum\s*\(`, emit: groupName(Hashing, algo.Hash)},
-		{id: "dart-hmac", needs: dartHash, match: `\bHmac\s*\(`, emit: func(c *call) { c.add(MACs, algo.NewHMAC(knownHash(c.arg(0)))) }},
-		{id: "dart-cipherlib", needs: `package:cipherlib/`, match: `\bMLKEM\s*\.\s*kem(512|768|1024)\s*\(`, emit: func(c *call) {
-			c.add(KeyExchange, algo.NewMLKEM(source.Literal(c.group(1)).Int))
-		}},
-		{id: "dart-jwt", needs: `package:(?:dart_jsonwebtoken|jose(?:_plus)?)/`, match: `\bJWTAlgorithm\s*\.\s*(\w+)`, emit: groupName(Tokens, algo.Signature)},
-	}, source.Dart)
 }
 
 // phpDeclares reports a function declaration with the name of a built-in.
