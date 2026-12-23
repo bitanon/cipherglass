@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Cipherglass">
+<defs><linearGradient id="amber" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#F8B648"/><stop offset="1" stop-color="#F59E0B"/>
+</linearGradient>
+<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#17191F"/><stop offset="1" stop-color="#0A0B0E"/>
+</linearGradient><linearGradient id="ice" gradientUnits="userSpaceOnUse" x1="130" y1="130" x2="880" y2="880"><stop offset="0" stop-color="#B9D6FF"/><stop offset="1" stop-color="#3B82F6"/></linearGradient><clipPath id="tile"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+<path d="M858.5 858.5L642.1 642.1A300 300 0 1 1 658.1 235.2" fill="none" stroke="url(#ice)" stroke-width="118" stroke-linecap="round" stroke-linejoin="round"/><circle cx="430" cy="430" r="112" fill="url(#amber)"/>
+</svg>
