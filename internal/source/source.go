@@ -95,6 +95,8 @@ type File struct {
 	Code []byte
 	// Bare is Code with the contents of string literals blanked out too.
 	Bare []byte
+	// Imports holds imports that the file takes from another one.
+	Imports []byte
 
 	lines    []int
 	comments [][2]int
@@ -190,6 +192,7 @@ type syntax struct {
 	triple     bool   // """ and '''
 	backtick   bool   // `...` may span lines
 	template   bool   // ${...} inside a backtick string is code
+	interp     bool   // ${...} inside a quoted string is code
 	regex      bool   // /.../ literals
 	charLit    bool   // '...' holds one character
 	hashWord   bool   // # starts a comment only at the start of a word
@@ -203,6 +206,7 @@ func syntaxOf(l Lang) syntax {
 	case Java, Scala, Kotlin:
 		c.triple, c.charLit = true, true
 		c.nested = l != Java
+		c.interp = l == Kotlin
 	case CSharp, C, CPP:
 		c.charLit = true
 		c.triple = l == CSharp
@@ -212,7 +216,7 @@ func syntaxOf(l Lang) syntax {
 		c.nested, c.charLit = true, true
 		c.triple = l == Swift
 	case Dart:
-		c.triple, c.nested = true, true
+		c.triple, c.nested, c.interp = true, true, true
 	case PHP:
 		c.line = []string{"//", "#"}
 	case Python:
@@ -277,7 +281,12 @@ type lexer struct {
 	f   *File
 	s   syntax
 	src []byte
+	// deep counts the strings around the present one, through ${...}.
+	deep int
 }
+
+// maxDeep is the depth at which ${...} is read as text.
+const maxDeep = 100
 
 func (l *lexer) comment(from, to int) {
 	blank(l.f.Code, from, to)
@@ -406,16 +415,8 @@ func (l *lexer) skipString(i, end int) int {
 		return i
 	}
 	if l.s.triple && i+2 < end && l.src[i+1] == c && l.src[i+2] == c && (c == '"' || l.f.Lang == Python || l.f.Lang == Dart) {
-		j := i + 3
-		for j < end && !(l.src[j] == c && l.has(j, string([]byte{c, c, c}))) {
-			if l.src[j] == '\\' {
-				j++
-			}
-			j++
-		}
-		j = min(j, end)
-		blank(l.f.Bare, i+3, j)
-		return min(j+3, end)
+		quote := string([]byte{c, c, c})
+		return l.text(i+3, end, len(quote), l.raw(i), func(j int) bool { return l.has(j, quote) })
 	}
 	if c == '\'' && l.s.charLit {
 		// A Rust lifetime or a C++ digit separator is not a literal.
@@ -439,6 +440,9 @@ func (l *lexer) skipString(i, end int) int {
 	if c == '\'' && (l.f.Lang == YAML || l.f.Lang == Config || l.f.Lang == Shell) && i > 0 && isWord(l.src[i-1]) {
 		return i
 	}
+	if l.s.interp {
+		return l.text(i+1, end, 1, l.raw(i), func(j int) bool { return l.src[j] == c || l.src[j] == '\n' })
+	}
 	j := i + 1
 	for j < end && l.src[j] != c && l.src[j] != '\n' {
 		if l.src[j] == '\\' && !(l.f.Lang == Shell && c == '\'') {
@@ -454,6 +458,35 @@ func (l *lexer) skipString(i, end int) int {
 	return j
 }
 
+// raw reports whether the quote at i opens a Dart raw string, such as r'\d'.
+func (l *lexer) raw(i int) bool {
+	return l.f.Lang == Dart && i > 0 && l.src[i-1] == 'r' && (i == 1 || !isWord(l.src[i-2]))
+}
+
+// text blanks a string from its first character to its end, but not the code
+// in ${...}. It returns the offset after the closing quote.
+func (l *lexer) text(from, end, quote int, raw bool, closes func(int) bool) int {
+	j := from
+	for j < end && !closes(j) {
+		if !raw && l.src[j] == '\\' {
+			j += 2
+			continue
+		}
+		if !raw && l.s.interp && l.has(j, "${") && l.deep < maxDeep {
+			blank(l.f.Bare, from, j)
+			l.deep++
+			j = l.run(j+2, end, "}")
+			l.deep--
+			from = j
+			continue
+		}
+		j++
+	}
+	j = min(j, end)
+	blank(l.f.Bare, from, j)
+	return min(j+quote, end)
+}
+
 func (l *lexer) backtick(i, end int) int {
 	j := i + 1
 	from := j
@@ -462,9 +495,11 @@ func (l *lexer) backtick(i, end int) int {
 			j += 2
 			continue
 		}
-		if l.s.template && l.has(j, "${") {
+		if l.s.template && l.has(j, "${") && l.deep < maxDeep {
 			blank(l.f.Bare, from, j)
+			l.deep++
 			j = l.run(j+2, end, "}")
+			l.deep--
 			from = j
 			continue
 		}
