@@ -1,5 +1,8 @@
-name: Post-quantum readiness scan
+name: Cipherglass
 description: Lists the cryptography in a repository, flags what a quantum computer could break, and can fail on new uses.
+branding:
+  icon: search
+  color: blue
 inputs:
   path:
     description: The directory to scan
