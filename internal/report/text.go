@@ -24,7 +24,7 @@ func Text(w io.Writer, c *Context) error {
 	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
 	p("%s  %s", paint("1", r.Project), paint("2", fmt.Sprintf("%s read, policy: %s on %s", plural(r.Files, "file", "files"), c.Policy.Name, c.AsOf.Format("2006-01-02"))))
 	p("")
-	p("%s", headline(c))
+	wrap(w, headline(c), "", 92)
 
 	list := needsWork(c.New())
 	if c.Known != nil {
