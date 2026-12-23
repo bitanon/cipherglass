@@ -1,3 +1,13 @@
+# 0.2.0
+
+The first open-source version, under the BSD-3-Clause license.
+
+- The scanner is now called Cipherglass. The program is `cipherglass`, the
+  settings file `.cipherglass.json` and the ignore comment
+  `cipherglass:ignore`.
+- `go install` and the GitHub Action work for everyone.
+- Releases include the licenses of the scanner and of Go.
+
 # 0.1.0
 
 The first version.
