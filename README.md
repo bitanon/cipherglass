@@ -71,13 +71,13 @@ As a GitHub Action:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: dipu-bd/pqc-scanner@main
+- uses: bitanon/pqc-scanner@main
   with:
     reports: pqc.html pqc.sarif
     args: --baseline .pqc-baseline.json --fail-on medium
 ```
 
-While this repository is private, only the owner's other private repositories
+While this repository is private, only the other private Bitanon repositories
 can use the action, after access is allowed under Settings, Actions, General.
 Others run the program from a release instead.
 

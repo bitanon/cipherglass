@@ -3,10 +3,10 @@ package scan
 import (
 	"strings"
 
-	"github.com/dipu-bd/pqc-scanner/internal/algo"
-	"github.com/dipu-bd/pqc-scanner/internal/finding"
-	"github.com/dipu-bd/pqc-scanner/internal/rules"
-	"github.com/dipu-bd/pqc-scanner/internal/source"
+	"github.com/bitanon/pqc-scanner/internal/algo"
+	"github.com/bitanon/pqc-scanner/internal/finding"
+	"github.com/bitanon/pqc-scanner/internal/rules"
+	"github.com/bitanon/pqc-scanner/internal/source"
 )
 
 // What each language offers today. Checked in December 2026 against the

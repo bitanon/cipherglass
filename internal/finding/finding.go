@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/dipu-bd/pqc-scanner/internal/algo"
+	"github.com/bitanon/pqc-scanner/internal/algo"
 )
 
 // Source is the kind of evidence behind a finding.

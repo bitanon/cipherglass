@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dipu-bd/pqc-scanner/internal/source"
+	"github.com/bitanon/pqc-scanner/internal/source"
 )
 
 var reWant = regexp.MustCompile(`want: ([^*\n]+)`)

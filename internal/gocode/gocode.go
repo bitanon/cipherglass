@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dipu-bd/pqc-scanner/internal/algo"
-	"github.com/dipu-bd/pqc-scanner/internal/rules"
-	"github.com/dipu-bd/pqc-scanner/internal/source"
+	"github.com/bitanon/pqc-scanner/internal/algo"
+	"github.com/bitanon/pqc-scanner/internal/rules"
+	"github.com/bitanon/pqc-scanner/internal/source"
 )
 
 // Scan reports the cryptography in one Go file. A file that does not parse

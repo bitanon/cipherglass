@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dipu-bd/pqc-scanner/internal/algo"
-	"github.com/dipu-bd/pqc-scanner/internal/finding"
-	"github.com/dipu-bd/pqc-scanner/internal/policy"
-	"github.com/dipu-bd/pqc-scanner/internal/report"
-	"github.com/dipu-bd/pqc-scanner/internal/scan"
+	"github.com/bitanon/pqc-scanner/internal/algo"
+	"github.com/bitanon/pqc-scanner/internal/finding"
+	"github.com/bitanon/pqc-scanner/internal/policy"
+	"github.com/bitanon/pqc-scanner/internal/report"
+	"github.com/bitanon/pqc-scanner/internal/scan"
 )
 
 // Exit codes.

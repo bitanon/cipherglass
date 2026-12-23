@@ -18,12 +18,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dipu-bd/pqc-scanner/internal/algo"
-	"github.com/dipu-bd/pqc-scanner/internal/artifact"
-	"github.com/dipu-bd/pqc-scanner/internal/finding"
-	"github.com/dipu-bd/pqc-scanner/internal/gocode"
-	"github.com/dipu-bd/pqc-scanner/internal/rules"
-	"github.com/dipu-bd/pqc-scanner/internal/source"
+	"github.com/bitanon/pqc-scanner/internal/algo"
+	"github.com/bitanon/pqc-scanner/internal/artifact"
+	"github.com/bitanon/pqc-scanner/internal/finding"
+	"github.com/bitanon/pqc-scanner/internal/gocode"
+	"github.com/bitanon/pqc-scanner/internal/rules"
+	"github.com/bitanon/pqc-scanner/internal/source"
 )
 
 // Options changes what is scanned and what is kept.

@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/dipu-bd/pqc-scanner/internal/algo"
+	"github.com/bitanon/pqc-scanner/internal/algo"
 )
 
 type m = map[string]any

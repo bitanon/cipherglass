@@ -5,7 +5,7 @@ package main
 import (
 	"os"
 
-	"github.com/dipu-bd/pqc-scanner/internal/cli"
+	"github.com/bitanon/pqc-scanner/internal/cli"
 )
 
 func main() {

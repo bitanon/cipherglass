@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dipu-bd/pqc-scanner/internal/algo"
-	"github.com/dipu-bd/pqc-scanner/internal/finding"
+	"github.com/bitanon/pqc-scanner/internal/algo"
+	"github.com/bitanon/pqc-scanner/internal/finding"
 )
 
 // Item is a key or certificate found in a file.

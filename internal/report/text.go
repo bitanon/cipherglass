@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/dipu-bd/pqc-scanner/internal/algo"
-	"github.com/dipu-bd/pqc-scanner/internal/finding"
-	"github.com/dipu-bd/pqc-scanner/internal/policy"
+	"github.com/bitanon/pqc-scanner/internal/algo"
+	"github.com/bitanon/pqc-scanner/internal/finding"
+	"github.com/bitanon/pqc-scanner/internal/policy"
 )
 
 const placesShown = 5

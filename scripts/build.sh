@@ -12,7 +12,7 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; d
   out="dist/$name-$os-$arch"
   [ "$os" = windows ] && out="$out.exe"
   CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
-    -ldflags "-s -w -X github.com/dipu-bd/pqc-scanner/internal/report.Version=$version" \
+    -ldflags "-s -w -X github.com/bitanon/pqc-scanner/internal/report.Version=$version" \
     -o "$out" ./cmd/pqc-scanner
 done
 cd dist
