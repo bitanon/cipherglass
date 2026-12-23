@@ -28,7 +28,7 @@ func Text(w io.Writer, c *Context) error {
 
 	list := needsWork(c.New())
 	if c.Known != nil {
-		p("%s are new since the baseline.", plural(len(list), "of them", "of them"))
+		p("%s new since the baseline.", plural(len(list), "of them is", "of them are"))
 	}
 	color := map[algo.Severity]string{algo.High: "1;31", algo.Medium: "1;33", algo.Low: "1;36"}
 	last := algo.Severity(-1)

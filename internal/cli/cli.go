@@ -355,7 +355,11 @@ func finish(o *options, r *finding.Result, stdout, stderr io.Writer, color bool)
 			}
 		}
 		if n > 0 {
-			fmt.Fprintf(stderr, "%s: failed, because --fail-on %s matches %d findings\n", report.Tool, o.failOn, n)
+			noun := "findings"
+			if n == 1 {
+				noun = "finding"
+			}
+			fmt.Fprintf(stderr, "%s: failed, because --fail-on %s matches %d %s\n", report.Tool, o.failOn, n, noun)
 			return Failed, nil
 		}
 	}

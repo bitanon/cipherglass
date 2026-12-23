@@ -48,7 +48,10 @@ func TestFailOnAndBaseline(t *testing.T) {
 	write(t, app, "# a new first line\n"+rsaKey)
 	run(t, OK, "scan", dir, "--fail-on", "medium", "--baseline", base)
 	write(t, app, rsaKey+"k2 = rsa.generate_private_key(65537, 3072)\n")
-	run(t, Failed, "scan", dir, "--fail-on", "medium", "--baseline", base)
+	out, errs := run(t, Failed, "scan", dir, "--fail-on", "medium", "--baseline", base)
+	if !strings.Contains(out, "1 of them is new since the baseline.") || !strings.HasSuffix(errs, "matches 1 finding\n") {
+		t.Errorf("wrong summary:\n%s\n%s", out, errs)
+	}
 }
 
 func TestSettings(t *testing.T) {
