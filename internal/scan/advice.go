@@ -3,10 +3,10 @@ package scan
 import (
 	"strings"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/finding"
-	"github.com/bitanon/pqc-scanner/internal/rules"
-	"github.com/bitanon/pqc-scanner/internal/source"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/finding"
+	"github.com/bitanon/cipherglass/internal/rules"
+	"github.com/bitanon/cipherglass/internal/source"
 )
 
 // What each language offers today. Checked in December 2026 against the

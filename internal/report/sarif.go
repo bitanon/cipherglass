@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
+	"github.com/bitanon/cipherglass/internal/algo"
 )
 
 type m = map[string]any
@@ -77,7 +77,7 @@ func SARIF(w io.Writer, c *Context) error {
 			"level":               map[algo.Severity]string{algo.High: "error", algo.Medium: "warning", algo.Low: "note"}[f.Severity],
 			"message":             m{"text": text},
 			"locations":           []m{{"physicalLocation": loc}},
-			"partialFingerprints": m{"pqcScanner/v1": f.ID},
+			"partialFingerprints": m{"cipherglass/v1": f.ID},
 			"properties":          m{"algorithm": f.Algorithm.Name, "use": f.Use, "detector": f.Rule},
 		}
 		if c.Known != nil {

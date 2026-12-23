@@ -13,11 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/finding"
-	"github.com/bitanon/pqc-scanner/internal/policy"
-	"github.com/bitanon/pqc-scanner/internal/report"
-	"github.com/bitanon/pqc-scanner/internal/scan"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/finding"
+	"github.com/bitanon/cipherglass/internal/policy"
+	"github.com/bitanon/cipherglass/internal/report"
+	"github.com/bitanon/cipherglass/internal/scan"
 )
 
 // Exit codes.
@@ -56,8 +56,8 @@ Options:
       --name NAME       the project's name in reports
       --all             print every place, and not only the first few
 
-Settings can also be in .pqc-scanner.json. A comment with
-"pqc-scanner:ignore" and a reason turns off the findings of its line.
+Settings can also be in .cipherglass.json. A comment with
+"cipherglass:ignore" and a reason turns off the findings of its line.
 Nothing is sent anywhere: the scan only reads files.
 `
 

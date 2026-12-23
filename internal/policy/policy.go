@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
+	"github.com/bitanon/cipherglass/internal/algo"
 )
 
 // Status is what a policy says about an algorithm on a given day.

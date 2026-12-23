@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/finding"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/finding"
 )
 
 func one(t *testing.T, path, src string) []finding.Finding {
@@ -29,7 +29,7 @@ func TestIsTest(t *testing.T) {
 }
 
 func TestIgnore(t *testing.T) {
-	o := Bytes("a.py", []byte("import hashlib\nhashlib.md5(x)  # pqc-scanner:ignore cache key\n# pqc-scanner:ignore cache key\nhashlib.md5(y)\nhashlib.md5(z)\nmark = 'pqc-scanner:ignore'; hashlib.md5(z)\n"), Options{})
+	o := Bytes("a.py", []byte("import hashlib\nhashlib.md5(x)  # cipherglass:ignore cache key\n# cipherglass:ignore cache key\nhashlib.md5(y)\nhashlib.md5(z)\nmark = 'cipherglass:ignore'; hashlib.md5(z)\n"), Options{})
 	if len(o.findings) != 2 || o.findings[0].Line != 5 || o.ignored != 2 {
 		t.Errorf("got %d findings and %d ignored: %+v", len(o.findings), o.ignored, o.findings)
 	}

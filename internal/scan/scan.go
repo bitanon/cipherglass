@@ -18,12 +18,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/artifact"
-	"github.com/bitanon/pqc-scanner/internal/finding"
-	"github.com/bitanon/pqc-scanner/internal/gocode"
-	"github.com/bitanon/pqc-scanner/internal/rules"
-	"github.com/bitanon/pqc-scanner/internal/source"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/artifact"
+	"github.com/bitanon/cipherglass/internal/finding"
+	"github.com/bitanon/cipherglass/internal/gocode"
+	"github.com/bitanon/cipherglass/internal/rules"
+	"github.com/bitanon/cipherglass/internal/source"
 )
 
 // Options changes what is scanned and what is kept.
@@ -58,7 +58,7 @@ var binaryExt = map[string]bool{
 
 // IgnoreMark in a comment turns off the findings of that line, or of the
 // next line when the comment stands alone.
-const IgnoreMark = "pqc-scanner:ignore"
+const IgnoreMark = "cipherglass:ignore"
 
 var reIgnore = regexp.MustCompile(regexp.QuoteMeta(IgnoreMark))
 
@@ -360,7 +360,7 @@ func Redact(line string) string {
 	return line
 }
 
-// Settings is the optional .pqc-scanner.json at the root of a project.
+// Settings is the optional .cipherglass.json at the root of a project.
 type Settings struct {
 	Name         string   `json:"name"`
 	Exclude      []string `json:"exclude"`
@@ -371,7 +371,7 @@ type Settings struct {
 }
 
 // SettingsFile is the name of the settings file.
-const SettingsFile = ".pqc-scanner.json"
+const SettingsFile = ".cipherglass.json"
 
 // LoadSettings reads the settings of a project. A missing file is no error.
 func LoadSettings(dir string) (Settings, error) {

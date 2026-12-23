@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/finding"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/finding"
 )
 
 // Item is a key or certificate found in a file.

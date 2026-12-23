@@ -8,7 +8,7 @@ inputs:
     description: The report files to write, separated by spaces. The names pick the formats.
     default: ""
   args:
-    description: More options for the scan, such as "--fail-on high --baseline .pqc-baseline.json"
+    description: More options for the scan, such as "--fail-on high --baseline .cipherglass-baseline.json"
     default: ""
 runs:
   using: composite
@@ -20,7 +20,7 @@ runs:
     - name: Build
       shell: bash
       working-directory: ${{ github.action_path }}
-      run: go build -trimpath -o "$RUNNER_TEMP/pqc-scanner" ./cmd/pqc-scanner
+      run: go build -trimpath -o "$RUNNER_TEMP/cipherglass" ./cmd/cipherglass
     - name: Scan
       shell: bash
       env:
@@ -28,12 +28,12 @@ runs:
         SCAN_REPORTS: ${{ inputs.reports }}
         SCAN_ARGS: ${{ inputs.args }}
       run: |
-        args=(-o "$RUNNER_TEMP/pqc-summary.md")
+        args=(-o "$RUNNER_TEMP/cipherglass-summary.md")
         for f in $SCAN_REPORTS; do args+=(-o "$f"); done
         code=0
         # shellcheck disable=SC2086 # the options are meant to be split
-        "$RUNNER_TEMP/pqc-scanner" scan "$SCAN_PATH" "${args[@]}" $SCAN_ARGS || code=$?
-        if [ -f "$RUNNER_TEMP/pqc-summary.md" ]; then
-          head -c 900000 "$RUNNER_TEMP/pqc-summary.md" >> "$GITHUB_STEP_SUMMARY"
+        "$RUNNER_TEMP/cipherglass" scan "$SCAN_PATH" "${args[@]}" $SCAN_ARGS || code=$?
+        if [ -f "$RUNNER_TEMP/cipherglass-summary.md" ]; then
+          head -c 900000 "$RUNNER_TEMP/cipherglass-summary.md" >> "$GITHUB_STEP_SUMMARY"
         fi
         exit $code

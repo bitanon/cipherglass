@@ -1,8 +1,9 @@
 # AGENTS.md
 
-`pqc-scanner` lists the cryptography in a codebase and says what a quantum
-computer could break. It is an open-source [Bitanon](https://bitanon.dev)
-project under the BSD-3-Clause license.
+Cipherglass (`cipherglass` in commands and code) lists the cryptography in a
+codebase and says what a quantum computer could break. It is an
+open-source [Bitanon](https://bitanon.dev) project under the BSD-3-Clause
+license.
 
 ## Commands
 
@@ -10,7 +11,7 @@ project under the BSD-3-Clause license.
 go vet ./... && gofmt -l .
 go test ./...
 go test ./internal/scan -fuzz FuzzBytes -fuzztime 30s -fuzzminimizetime 1x
-go run ./cmd/pqc-scanner scan path
+go run ./cmd/cipherglass scan path
 sh scripts/build.sh 0.2.0          # all platforms, into dist/
 ```
 

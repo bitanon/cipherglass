@@ -1,11 +1,11 @@
-// Command pqc-scanner finds the cryptography in a codebase and shows what a
+// Command cipherglass finds the cryptography in a codebase and shows what a
 // quantum computer could break.
 package main
 
 import (
 	"os"
 
-	"github.com/bitanon/pqc-scanner/internal/cli"
+	"github.com/bitanon/cipherglass/internal/cli"
 )
 
 func main() {

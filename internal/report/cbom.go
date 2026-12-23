@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bitanon/pqc-scanner/internal/algo"
-	"github.com/bitanon/pqc-scanner/internal/finding"
+	"github.com/bitanon/cipherglass/internal/algo"
+	"github.com/bitanon/cipherglass/internal/finding"
 )
 
 // CBOM writes a CycloneDX 1.7 cryptography bill of materials. It lists each
