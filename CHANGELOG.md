@@ -1,6 +1,6 @@
-# _next_
+# 0.3.0
 
-- Fixes the wording of the summary when only one use is to do first,
+- Fixes the wording of the summary when it counts a single use,
   and wraps the summary in the terminal.
 - Finds much more in Dart: the ciphers, signatures, key exchange, password
   hashes, key derivation and MACs of `cipherlib`, `hashlib`, `cryptography`,

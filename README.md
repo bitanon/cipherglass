@@ -172,7 +172,7 @@ Then add the Action to a workflow. It fails only on new uses:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: bitanon/cipherglass@v0.2.1
+- uses: bitanon/cipherglass@v0.3.0
   with:
     reports: cipherglass.html cipherglass.sarif
     args: --baseline .cipherglass-baseline.json --fail-on medium
