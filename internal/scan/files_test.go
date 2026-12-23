@@ -116,6 +116,19 @@ func TestDir(t *testing.T) {
 	}
 }
 
+// TestLatin1 reads a PHP file from before UTF-8. A variable name with such a
+// byte once stopped the scan of its file.
+func TestLatin1(t *testing.T) {
+	o := Bytes("a.php", []byte("<?php\n$config\xe9 = array(\"private_key_bits\" => 1024, \"private_key_type\" => OPENSSL_KEYTYPE_RSA);\n$k = openssl_pkey_new($config\xe9);\nmd5($x); // caf\xe9\n"), Options{})
+	var got []string
+	for _, f := range o.findings {
+		got = append(got, f.Algorithm.Name)
+	}
+	if strings.Join(got, " ") != "RSA-1024 MD5" || o.skipped != "" {
+		t.Errorf("got %q, skipped %q", got, o.skipped)
+	}
+}
+
 // FuzzBytes checks that odd source files never crash a rule.
 func FuzzBytes(f *testing.F) {
 	exts := []string{".py", ".java", ".js", ".c", ".cs", ".rs", ".php", ".rb", ".dart", ".swift", ".go", ".conf", ".tf", ".yaml", ".sh"}
@@ -132,8 +145,7 @@ func FuzzBytes(f *testing.F) {
 		}
 	}
 	f.Fuzz(func(t *testing.T, b []byte, ext uint8) {
-		if o := Bytes("a"+exts[int(ext)%len(exts)], b, Options{}); o.skipped == "could not be analyzed" {
-			t.Fatal("a rule panicked")
-		}
+		// scanBytes does not recover, so a panic shows its place.
+		scanBytes("a"+exts[int(ext)%len(exts)], b, Options{})
 	})
 }

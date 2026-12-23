@@ -225,6 +225,10 @@ func Bytes(rel string, src []byte, opt Options) (o outcome) {
 			o = outcome{skipped: "could not be analyzed"}
 		}
 	}()
+	return scanBytes(rel, src, opt)
+}
+
+func scanBytes(rel string, src []byte, opt Options) (o outcome) {
 	o.lang = source.Detect(rel)
 	o.lines = map[int]string{}
 	isTest := IsTest(rel)

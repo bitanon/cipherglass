@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 // Lang is a language or a kind of configuration file.
@@ -102,6 +103,7 @@ type File struct {
 
 // New reads a file.
 func New(path string, lang Lang, src []byte) *File {
+	src = validUTF8(src)
 	f := &File{Path: path, Lang: lang, Src: src, consts: map[string]Value{}}
 	f.lex()
 	f.lines = []int{0}
@@ -111,6 +113,24 @@ func New(path string, lang Lang, src []byte) *File {
 		}
 	}
 	return f
+}
+
+// validUTF8 replaces each byte that is not UTF-8, as in an old Latin-1 file,
+// with a question mark. Offsets stay the same. Without this, a name from the
+// file could not be used in a pattern.
+func validUTF8(src []byte) []byte {
+	if utf8.Valid(src) {
+		return src
+	}
+	out := bytes.Clone(src)
+	for i := 0; i < len(out); {
+		r, n := utf8.DecodeRune(out[i:])
+		if r == utf8.RuneError && n == 1 {
+			out[i] = '?'
+		}
+		i += n
+	}
+	return out
 }
 
 // Position turns an offset into a line and a column, both from 1.

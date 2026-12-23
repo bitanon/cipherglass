@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/bitanon/pqc-scanner/internal/algo"
@@ -298,7 +299,7 @@ func phpKeyNew(c *call) {
 	if len(c.arguments()) == 1 && strings.HasPrefix(text, "($") {
 		// The options are in a variable, usually an array just above.
 		name := strings.Trim(text, "() ")
-		if m := mustRE(`\Q`+name+`\E\s*=\s*(?:array\s*)?[\[(]`).FindAllIndex(c.f.Bare[:c.m[0]], -1); len(m) > 0 {
+		if m := mustRE(regexp.QuoteMeta(strings.ToValidUTF8(name, "?"))+`\s*=\s*(?:array\s*)?[\[(]`).FindAllIndex(c.f.Bare[:c.m[0]], -1); len(m) > 0 {
 			open := m[len(m)-1][1] - 1
 			_, end := c.f.Args(open)
 			span = source.Span{Start: open, End: end}
