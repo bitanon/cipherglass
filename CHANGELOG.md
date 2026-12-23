@@ -1,0 +1,13 @@
+# 0.1.0
+
+The first version.
+
+- Finds cryptography in 15 languages, server and TLS settings, Terraform,
+  certificates, keys and dependency files.
+- Sorts each use into do first, plan, review or no action, and suggests a fix.
+- Compares the result with NIST IR 8547, NSA CNSA 2.0 or the Australian ISM.
+- Writes text, HTML, Markdown, JSON, SARIF 2.1.0 and CycloneDX 1.7 reports.
+- Fails a build only on new uses, with a baseline and `--fail-on`.
+- Joins the results of many projects into one report.
+- Runs offline as one program on Linux, macOS and Windows. The programs are
+  not signed yet, so macOS and Windows show a warning at the first start.

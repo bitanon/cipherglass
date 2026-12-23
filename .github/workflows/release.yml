@@ -1,21 +1,45 @@
-# Pushing a tag such as v0.2.0 builds the programs and makes a release.
+# A release is one "Version X.Y.Z" commit on main: it sets Version in
+# internal/report/report.go and adds a "# X.Y.Z" section to CHANGELOG.md.
+# When that version has no tag yet, this builds the programs and makes the tag
+# and the release.
 name: Release
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 permissions:
   contents: write
+concurrency:
+  group: release
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - id: version
+        run: |
+          version=$(sed -n 's/^var Version = "\(.*\)"$/\1/p' internal/report/report.go)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already released."
+          else
+            grep -qx "# $version" CHANGELOG.md
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.new
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
-      - run: go test ./...
-      - run: sh scripts/build.sh "${GITHUB_REF_NAME#v}"
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
+      - if: steps.version.outputs.new
+        run: go vet ./... && go test ./...
+      - if: steps.version.outputs.new
         env:
-          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sh scripts/build.sh "$VERSION"
+          test "$(dist/pqc-scanner-linux-amd64 version)" = "pqc-scanner $VERSION"
+          awk -v v="# $VERSION" '$0 == v {on=1; next} /^# / && on {exit} on' CHANGELOG.md > notes.md
+          gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md

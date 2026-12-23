@@ -6,6 +6,10 @@ break, and says what to move to. (Working name.)
 It is one program with no dependencies. It only reads files, and it never
 uses the network, so source code stays where it is.
 
+Download the program from the
+[releases](https://github.com/bitanon/pqc-scanner/releases), or build it with
+Go 1.27 or later:
+
 ```sh
 go build -o pqc-scanner ./cmd/pqc-scanner
 ./pqc-scanner scan path/to/project
@@ -111,4 +115,6 @@ A pull request can change both files, so ask for a review of changes to them.
 
 ## Development
 
-See [AGENTS.md](AGENTS.md). To release, push a tag such as `v0.2.0`.
+See [AGENTS.md](AGENTS.md). A release is one `Version X.Y.Z` commit on `main`:
+set `Version` in `internal/report/report.go` and add a section to
+[CHANGELOG.md](CHANGELOG.md). The release workflow does the rest.

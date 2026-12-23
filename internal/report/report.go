@@ -17,7 +17,7 @@ import (
 // Tool names the program in every report. Change it here to rename it.
 const Tool = "pqc-scanner"
 
-// Version is set at build time.
+// Version is the released version. The release workflow reads this line.
 var Version = "0.1.0"
 
 // Context is what a report needs besides the findings.
