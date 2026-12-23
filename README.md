@@ -1,19 +1,32 @@
 # pqc-scanner
 
 Finds the cryptography in a codebase, shows what a quantum computer could
-break, and says what to move to. (Working name.)
+break, and says what to move to.
 
 It is one program with no dependencies. It only reads files, and it never
 uses the network, so source code stays where it is.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/report-dark.png">
+  <img src=".github/images/report-light.png" width="800" alt="The report of a small example project: 9 uses of cryptography, 4 to do first, and how long NIST allows each algorithm">
+</picture>
+
+## Install
 
 Download the program from the
 [releases](https://github.com/bitanon/pqc-scanner/releases), or build it with
 Go 1.27 or later:
 
 ```sh
-go build -o pqc-scanner ./cmd/pqc-scanner
-./pqc-scanner scan path/to/project
-./pqc-scanner scan path/to/project -o report.html -o report.cbom.json
+go install github.com/bitanon/pqc-scanner/cmd/pqc-scanner@latest
+```
+
+The programs are not signed yet, so macOS and Windows show a warning at the
+first start. `SHA256SUMS` in each release lists their checksums.
+
+```sh
+pqc-scanner scan path/to/project
+pqc-scanner scan path/to/project -o report.html -o report.cbom.json
 ```
 
 ## What it finds
@@ -75,15 +88,11 @@ As a GitHub Action:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: bitanon/pqc-scanner@main
+- uses: bitanon/pqc-scanner@v0.2.0
   with:
     reports: pqc.html pqc.sarif
     args: --baseline .pqc-baseline.json --fail-on medium
 ```
-
-While this repository is private, only the other private Bitanon repositories
-can use the action, after access is allowed under Settings, Actions, General.
-Others run the program from a release instead.
 
 To turn off one finding, put `pqc-scanner:ignore` and a reason in a comment on
 its line or alone on the line above. Settings for a project go in
@@ -113,8 +122,14 @@ A pull request can change both files, so ask for a review of changes to them.
   programs is out of reach.
 - The policy dates and library versions were checked in December 2026.
 
-## Development
+## Contributing
 
-See [AGENTS.md](AGENTS.md). A release is one `Version X.Y.Z` commit on `main`:
-set `Version` in `internal/report/report.go` and add a section to
-[CHANGELOG.md](CHANGELOG.md). The release workflow does the rest.
+A wrong or missing finding is the most useful thing to report: open an issue
+with a few lines of code that show it. [CONTRIBUTING.md](CONTRIBUTING.md) says
+how to add a rule, and [SECURITY.md](SECURITY.md) how to report a
+vulnerability in the scanner itself.
+
+## License
+
+[BSD-3-Clause](LICENSE). A [Bitanon](https://bitanon.dev) project. If it is
+useful to you, you can [sponsor it](https://github.com/sponsors/dipu-bd).
