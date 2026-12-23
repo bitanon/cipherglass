@@ -23,6 +23,10 @@ func TestViews(t *testing.T) {
 		{PHP, "<b>it's</b><?php md5('x'); # c", "           <?php md5('x');", "           <?php md5(' ');"},
 		{Shell, `a="$x" # c`, `a="$x"`, `a="  "`},
 		{Shell, `echo ${#a} b`, `echo ${#a} b`, `echo ${#a} b`},
+		{Dart, `f('${a == 'x' ? '' : 'y$a'}z');`, `f('${a == 'x' ? '' : 'y$a'}z');`, `f('${a == ' ' ? '' : '   '} ');`},
+		{Dart, "f('''\n${g('x')} \\''' y'''); // z", "f('''\n${g('x')} \\''' y''');", "f('''\n${g(' ')}       ''');"},
+		{Dart, `f(r'${x}\'); g('x');`, `f(r'${x}\'); g('x');`, `f(r'     '); g(' ');`},
+		{Kotlin, `f("${m["k"]} x")`, `f("${m["k"]} x")`, `f("${m[" "]}  ")`},
 		{Ruby, "a = \"#{x}\" # c", `a = "#{x}"`, `a = "    "`},
 	}
 	for _, c := range cases {
