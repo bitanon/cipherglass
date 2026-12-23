@@ -81,7 +81,7 @@ func Scan(f *source.File) []Hit {
 		if r.needs != "" {
 			ok, done := needs[r.needs]
 			if !done {
-				ok = r.reNeeds.Match(f.Code)
+				ok = r.reNeeds.Match(f.Code) || r.reNeeds.Match(f.Imports)
 				needs[r.needs] = ok
 			}
 			if !ok {
@@ -93,7 +93,7 @@ func Scan(f *source.File) []Hit {
 			text = f.Code
 		}
 		for _, m := range r.reMatch.FindAllSubmatchIndex(text, -1) {
-			if declares(f.Bare, m[0], m[1]) {
+			if declares(f.Bare, m[0], m[1]) || f.Lang == source.Dart && ownClass(f.Bare, m[0], m[1]) {
 				continue
 			}
 			c := &call{f: f, r: r, m: m, text: text, hits: &hits}

@@ -41,6 +41,9 @@ type Options struct {
 	MaxFileSize int64
 	// Now is the time written into the result.
 	Now time.Time
+
+	// imports are the imports that the file at hand takes from another one.
+	imports []byte
 }
 
 const defaultMaxSize = 2 << 20
@@ -214,6 +217,9 @@ func scanFile(path, rel string, opt Options) (o outcome) {
 	if err != nil {
 		return outcome{skipped: "could not be read"}
 	}
+	if source.Detect(rel) == source.Dart {
+		opt.imports = dartImports(path, rel, src, opt.MaxFileSize)
+	}
 	return Bytes(rel, src, opt)
 }
 
@@ -292,6 +298,7 @@ func scanBytes(rel string, src []byte, opt Options) (o outcome) {
 		return outcome{skipped: "minified or generated code"}
 	}
 	f = source.New(rel, o.lang, src)
+	f.Imports = opt.imports
 
 	var hits []rules.Hit
 	if o.lang == source.Go {
@@ -331,7 +338,7 @@ func isMinified(src []byte) bool {
 }
 
 var (
-	reTestDir  = regexp.MustCompile(`(?i)(?:^|/)(?:tests?|__tests__|specs?|testdata|test[-_]?fixtures|fixtures|e2e|testing|__mocks__|mocks?|androidTest|integration[-_]?tests?|[\w.-]+[-_.]tests?|\w*[^\W_]tests?|docs?|examples?|samples?|demos?)/`)
+	reTestDir  = regexp.MustCompile(`(?i)(?:^|/)(?:tests?|__tests__|specs?|testdata|test[-_]?fixtures|fixtures|e2e|testing|test[-_]integrations?|benchmarks?|__mocks__|mocks?|androidTest|integration[-_]?tests?|[\w.-]+[-_.]tests?|\w*[^\W_]tests?|docs?|examples?|samples?|demos?)/`)
 	reNotTest  = regexp.MustCompile(`(?i)(?:^|/)(?:latest|greatest|contests?|attest|protests?)/`)
 	reTestFile = regexp.MustCompile(`(?:_test\.\w+|\.(?:test|spec)\.\w+|_spec\.rb|(?:^|/)test_[^/]*\.py|(?:^|/)conftest\.py|Tests?\.(?:java|kt|scala|cs|swift|php)|IT\.java|\.(?:md|mdx|rst|adoc))$`)
 )
